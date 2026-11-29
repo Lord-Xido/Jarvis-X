@@ -1,0 +1,12 @@
+{
+  "format": "JXHP1",
+  "sha256": {
+    "hyper.cpp": "f590e7ab44819631e008f1b8a03c0c7dc7f0a15e02d3513dbaf9bd81216afa79",
+    "pdf_loader.py": "ea4758e686ddad3034b4de82d79e6538edc32f957d83b216ee62f2fbedd7807b",
+    "hyper_checkpoint.bin": "063da8a6a24f981c8ccd82bf57cd5b0b33dae9e5e2c2f6c4bc348c839f0a9eb1",
+    "hyper_trace.csv": "114d0ad42e1715aa591a92cc86bcf86ea8c47d949fe326f3e25b7ce47fcf9b2a",
+    "hyper_output.ppm": "813ae308baa3efced8971911713b75c59a6c3f797a2e4ef8fa3554f254ddf227",
+    "selftest.txt": "e6711bd2058b3bf8c635b9c58d6d50c007dd414b5748316cadc1a0a497ea1c5b",
+    "run.txt": "ee857edebc18c82544812009755fb670272d630bdb70bf35a002dc9e45b77623"
+  }
+}
