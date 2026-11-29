@@ -1,0 +1,8 @@
+cmake_minimum_required(VERSION 3.16)
+project(spectral_organism3d LANGUAGES CXX)
+find_package(OpenSSL REQUIRED)
+add_executable(spectral_engine spectral_engine.cpp)
+target_compile_features(spectral_engine PRIVATE cxx_std_20)
+target_link_libraries(spectral_engine PRIVATE OpenSSL::Crypto)
+enable_testing()
+add_test(NAME spectral_organism3d_selftest COMMAND spectral_engine)
