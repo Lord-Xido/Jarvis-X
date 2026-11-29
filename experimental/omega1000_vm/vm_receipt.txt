@@ -1,0 +1,12 @@
+iterations=1000 tune=800 holdout=200 vm_runs=5000 comparisons=4000 address_roundtrips=2000000 fault_rejections=2000 tuning_instructions=115000 PASS
+kernel=0 tune_vm_us=471283 holdout_vm_us=115469 holdout_raster_us=54248.6
+kernel=1 tune_vm_us=263434 holdout_vm_us=65634.4 holdout_raster_us=3235.39
+kernel=2 tune_vm_us=324677 holdout_vm_us=83185.1 holdout_raster_us=3094.56
+kernel=3 tune_vm_us=253244 holdout_vm_us=63335.5 holdout_raster_us=820.591
+kernel=4 tune_vm_us=318728 holdout_vm_us=80373.8 holdout_raster_us=589.432
+winner=3 heldout_vm_speedup=1.82313 heldout_raster_speedup=66.1091
+frame=0:0 profile=36000 steps=73454 tiles=8160 rgb_bytes=99532800 packet_bytes=4982905 vm_us=2.79387e+06 fnv64=91f8c0a24241f341 PASS
+frame=999:35999 profile=36000 steps=73454 tiles=8160 rgb_bytes=99532800 packet_bytes=6508855 vm_us=2.94647e+06 fnv64=999ab1102e3d6719 PASS
+frame=500:123456789 profile=1000000000 steps=73454 tiles=8160 rgb_bytes=99532800 packet_bytes=6263815 vm_us=2.99924e+06 fnv64=9e7e04d468537ed7 PASS
+frame=999:999999999 profile=1000000000 steps=73454 tiles=8160 rgb_bytes=99532800 packet_bytes=6415655 vm_us=3.0975e+06 fnv64=d20686cb0acee456 PASS
+PASS
