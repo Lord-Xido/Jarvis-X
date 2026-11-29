@@ -1,0 +1,2 @@
+PDF pages=1000 all page range indexes verified; attachments=12 exact bytes; file_size= 7870461 sha256= cfd2f4789a26fa18368b200dc4db06e11adf619dee49c80e1706948c6d1ea1fa
+PASS: extracted PDF source compiled; embedded binary replay matches original output byte-for-byte
