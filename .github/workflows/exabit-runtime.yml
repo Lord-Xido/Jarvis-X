@@ -1,0 +1,44 @@
+name: Exabit runtime
+on:
+  pull_request:
+    paths:
+      - 'runtimes/exabit/**'
+      - 'src/jarvisx/exabit_runtime.py'
+      - '.github/workflows/exabit-runtime.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  reference:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Dependencies
+        run: sudo apt-get update && sudo apt-get install -y g++ libssl-dev zlib1g-dev
+      - name: Build and test
+        run: |
+          g++ -O3 -std=c++20 -Wall -Wextra -Wpedantic runtimes/exabit/exabit.cpp -lcrypto -lz -o /tmp/exabit
+          /tmp/exabit selftest
+          PYTHONPATH=src python3 - <<'PY'
+          import pathlib, random, tempfile
+          from jarvisx.exabit_runtime import transact
+          with tempfile.TemporaryDirectory() as d:
+              p=pathlib.Path(d)
+              src,arc,out=[p/x for x in ('src','arc','out')]
+              for data in (b'',b'x',bytes(65536),random.Random(12).randbytes(4097)):
+                  src.write_bytes(data)
+                  assert transact('/tmp/exabit','encode',src,arc)['decision']=='COMMIT'
+                  assert transact('/tmp/exabit','decode',arc,out)['decision']=='COMMIT'
+                  assert out.read_bytes()==data
+              old=out.read_bytes()
+              arc.write_bytes(arc.read_bytes()[:-1])
+              try:
+                  transact('/tmp/exabit','decode',arc,out)
+              except Exception:
+                  pass
+              else:
+                  raise AssertionError('corrupt archive accepted')
+              assert out.read_bytes()==old
+              print('adapter round-trip and rollback PASS')
+          PY
