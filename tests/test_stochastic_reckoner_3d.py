@@ -63,3 +63,14 @@ def test_risk_bound_accumulates_over_time():
     assert result.plan is not None
     assert result.plan.actions[0] != (1, 0, 0)
     assert result.plan.risk_upper <= 0.4
+
+
+@pytest.mark.parametrize("side", range(2, 9))
+def test_coordinate_order_and_index(side):
+    g = BeliefGrid3D(side)
+    assert len(g.points) == side**3
+    assert len(g.index) == side**3
+    for i, (x, y, z) in enumerate(g.points):
+        assert i == (x * side + y) * side + z
+        assert g.index[(x, y, z)] == i
+        assert all(0 <= c < side for c in (x, y, z))
