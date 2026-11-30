@@ -492,3 +492,14 @@ add_test(NAME codexbot3d-kinetics-regressions COMMAND jarvisx-codexbot3d)
 set_tests_properties(codexbot3d-kinetics-regressions PROPERTIES
     TIMEOUT 30
     WORKING_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/codexbot3d-smoke")
+
+# GIF-ROM: native bounded temporal binary-state interchange.
+add_executable(jarvisx-gif-rom src/gif_rom_main.cpp)
+target_link_libraries(jarvisx-gif-rom PRIVATE Threads::Threads)
+jarvisx_harden(jarvisx-gif-rom)
+add_test(NAME gif-rom-regressions COMMAND jarvisx-gif-rom --self-test)
+add_test(NAME gif-rom-emit COMMAND jarvisx-gif-rom --emit 120 "${CMAKE_CURRENT_BINARY_DIR}/gif-rom-smoke.gif")
+add_test(NAME gif-rom-replay COMMAND jarvisx-gif-rom --replay "${CMAKE_CURRENT_BINARY_DIR}/gif-rom-smoke.gif")
+set_tests_properties(gif-rom-emit PROPERTIES FIXTURES_SETUP gif_rom_file TIMEOUT 20)
+set_tests_properties(gif-rom-replay PROPERTIES FIXTURES_REQUIRED gif_rom_file TIMEOUT 20)
+set_tests_properties(gif-rom-regressions PROPERTIES TIMEOUT 20)
