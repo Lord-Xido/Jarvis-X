@@ -503,3 +503,19 @@ add_test(NAME gif-rom-replay COMMAND jarvisx-gif-rom --replay "${CMAKE_CURRENT_B
 set_tests_properties(gif-rom-emit PROPERTIES FIXTURES_SETUP gif_rom_file TIMEOUT 20)
 set_tests_properties(gif-rom-replay PROPERTIES FIXTURES_REQUIRED gif_rom_file TIMEOUT 20)
 set_tests_properties(gif-rom-regressions PROPERTIES TIMEOUT 20)
+
+# Native online nested GIF-ROM: independently versioned authenticated profile.
+option(JARVISX_BUILD_HYPER_ONLINE_GIF_ROM "Build native online nested GIF-ROM" ON)
+if(JARVISX_BUILD_HYPER_ONLINE_GIF_ROM)
+    find_package(OpenSSL 1.1.1 QUIET COMPONENTS Crypto)
+    if(OpenSSL_FOUND)
+        add_executable(jarvisx-hyper-online-gif-rom src/hyper_online_main.cpp)
+        target_link_libraries(jarvisx-hyper-online-gif-rom PRIVATE OpenSSL::Crypto)
+        jarvisx_harden(jarvisx-hyper-online-gif-rom)
+        add_test(NAME hyper-online-gif-rom-regressions
+            COMMAND jarvisx-hyper-online-gif-rom --self-test)
+        set_tests_properties(hyper-online-gif-rom-regressions PROPERTIES TIMEOUT 120)
+    else()
+        message(STATUS "OpenSSL Crypto not found; skipping hyper-online GIF-ROM")
+    endif()
+endif()
