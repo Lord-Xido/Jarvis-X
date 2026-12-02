@@ -182,6 +182,19 @@ fabric check are required by the system operational CI gate. See
 [Native online GIF-ROM](docs/HYPER_ONLINE_GIF_ROM.md) for the native format and
 security boundaries.
 
+### Unified 81-bit runtime acceptance
+
+The [unified runtime acceptance contract](docs/UNIFIED_RUNTIME_ACCEPTANCE.md)
+adds the two-region 81-bit native reference to the existing temporal fabric.
+On a supported host, configure with `-DJARVISX_BUILD_HIERARCHICAL81=ON`,
+build both native targets and run:
+
+```bash
+jarvisx-operationalize unified --native build/cpp-runtime/jarvisx-hyper-online-gif-rom --hierarchical81 build/cpp-runtime/jarvisx-hierarchical81 --json
+```
+
+This is aggregate conformance, not a shared neural state or in-process ABI.
+
 The cross-language acceptance boundary is defined by
 [`system-operational.yml`](.github/workflows/system-operational.yml) and
 [System Operationalisation](docs/SYSTEM_OPERATIONALISATION.md).
