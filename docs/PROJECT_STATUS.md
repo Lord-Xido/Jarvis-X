@@ -65,6 +65,16 @@ Learned NCA v5 migration, common VM ABI, all-backend serializer adoption and
 crash-durable persistence remain outstanding. This entry does not imply
 promotion of the candidate or completion of ADR-016/017 migration.
 
+## Unified 81-bit integration candidate
+
+See [Unified Runtime Acceptance](UNIFIED_RUNTIME_ACCEPTANCE.md). The native
+81-bit reference now has an opt-in CMake target, a golden-trajectory conformance
+adapter and aggregate operational CLI. Two resident 512^3 regions evolve for
+four generations; the remaining logical domain is not evolved. Both native
+adapters passed fresh local generation and replay, while full repository CI
+and review remain required. No crash-durable transaction, common VM ABI or
+learned neural migration is asserted.
+
 ## Empirical evidence gate
 
 The C++ [Self-Verifying Omni Engine](SELF_VERIFYING_OMNI_ENGINE.md) is a separate
