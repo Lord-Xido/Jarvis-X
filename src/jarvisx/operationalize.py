@@ -251,7 +251,7 @@ def run_smoke() -> OperationalReport:
 
 def run_fabric(native: Path) -> OperationalReport:
     """Require the existing control plane and native temporal interoperability."""
-    from .runtime_fabric import conformance
+    from jarvisx.runtime_fabric import conformance
 
     checks = list(run_smoke().checks)
     checks.append(
@@ -261,6 +261,20 @@ def run_fabric(native: Path) -> OperationalReport:
         )
     )
     return OperationalReport(mode="fabric", checks=tuple(checks))
+
+
+def run_unified(native: Path, hierarchical: Path) -> OperationalReport:
+    """Require both distinct native profiles and canonical control-plane smoke."""
+    from jarvisx.hierarchical81 import conformance
+
+    checks = list(run_fabric(native).checks)
+    checks.append(
+        _capture(
+            "hierarchical81-fabric",
+            lambda: json.dumps(conformance(hierarchical), sort_keys=True),
+        )
+    )
+    return OperationalReport(mode="unified", checks=tuple(checks))
 
 
 def _parser() -> argparse.ArgumentParser:
@@ -279,6 +293,11 @@ def _parser() -> argparse.ArgumentParser:
     fabric = sub.add_parser("fabric", help="require native and Python runtime conformance")
     fabric.add_argument("--native", type=Path, required=True)
     fabric.add_argument("--json", action="store_true", dest="as_json")
+
+    unified = sub.add_parser("unified", help="verify control plane and both native ROM profiles")
+    unified.add_argument("--native", type=Path, required=True)
+    unified.add_argument("--hierarchical81", type=Path, required=True)
+    unified.add_argument("--json", action="store_true", dest="as_json")
 
     torus = sub.add_parser(
         "torus3d",
@@ -335,7 +354,9 @@ def main(argv: Sequence[str] | None = None) -> int:
         )
         return 0
 
-    if args.command == "fabric":
+    if args.command == "unified":
+        report = run_unified(args.native, args.hierarchical81)
+    elif args.command == "fabric":
         report = run_fabric(args.native)
     else:
         report = run_preflight() if args.command == "doctor" else run_smoke()
