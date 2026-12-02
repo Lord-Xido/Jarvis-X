@@ -503,3 +503,12 @@ add_test(NAME gif-rom-replay COMMAND jarvisx-gif-rom --replay "${CMAKE_CURRENT_B
 set_tests_properties(gif-rom-emit PROPERTIES FIXTURES_SETUP gif_rom_file TIMEOUT 20)
 set_tests_properties(gif-rom-replay PROPERTIES FIXTURES_REQUIRED gif_rom_file TIMEOUT 20)
 set_tests_properties(gif-rom-regressions PROPERTIES TIMEOUT 20)
+
+# Opt-in bounded recursive geometric ANN firmware reference (GNU/Clang).
+option(JARVISX_BUILD_OMEGA3_RECURSIVE_FIRMWARE "Build recursive geometric ANN firmware reference" OFF)
+if(JARVISX_BUILD_OMEGA3_RECURSIVE_FIRMWARE)
+    if(NOT CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang" OR MSVC)
+        message(FATAL_ERROR "Omega3 firmware reference requires GNU-compatible popcount intrinsics")
+    endif()
+    add_subdirectory(omega3_recursive_firmware)
+endif()
