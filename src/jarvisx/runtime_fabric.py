@@ -14,7 +14,7 @@ from cryptography.hazmat.primitives import hashes
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 from cryptography.hazmat.primitives.kdf.hkdf import HKDF
 
-from . import temporal_rom
+from jarvisx import temporal_rom
 
 FRAMES = 1200
 ACTIVE = 512
@@ -134,7 +134,7 @@ def conformance(executable: Path) -> dict[str, object]:
         portable = temporal_rom.encode(records)
         decoded = list(temporal_rom.decode(portable))
         require(tuple(row[1] for row in decoded) == records, "portable reconstruction")
-        portable_root = decoded[-1][2]
+        portable_root = bytes(decoded[-1][2])
         require(len(list(temporal_rom.decode(portable, expected_root=portable_root))) == FRAMES,
                 "portable root")
         return {
