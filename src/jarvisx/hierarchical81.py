@@ -18,7 +18,13 @@ CAP = 200 * 1024 * 1024
 
 
 def fields(line: str) -> dict[str, str]:
-    return dict(word.split("=", 1) for word in line.split() if "=" in word)
+    result: dict[str, str] = {}
+    for word in line.split():
+        name, sep, value = word.partition("=")
+        if sep:
+            require(name not in result, "duplicate receipt field")
+            result[name] = value
+    return result
 
 
 def check_transcript(emission: str, replay: str) -> None:
