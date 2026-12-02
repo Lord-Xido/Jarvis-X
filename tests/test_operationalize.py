@@ -64,3 +64,50 @@ def test_compose_port_is_published_to_loopback_only() -> None:
     config = compose.read_text(encoding="utf-8")
     assert '127.0.0.1:10000:10000' in config
     assert '"10000:10000"' not in config
+
+
+def test_fabric_cli_requires_control_plane_and_native_evidence(monkeypatch, capsys) -> None:
+    import json
+
+    from jarvisx import operationalize, runtime_fabric
+
+    def healthy_smoke():
+        return operationalize.OperationalReport(
+            mode="smoke",
+            checks=(operationalize.OperationalCheck("vm", True, "ok"),),
+        )
+
+    monkeypatch.setattr(operationalize, "run_smoke", healthy_smoke)
+    monkeypatch.setattr(
+        runtime_fabric, "conformance", lambda path: {"authority": "conformance_only"}
+    )
+    assert main(["fabric", "--native", "local-binary", "--json"]) == 0
+    payload = json.loads(capsys.readouterr().out)
+    assert payload["mode"] == "fabric"
+    assert payload["healthy"] is True
+    assert [item["name"] for item in payload["checks"]] == ["vm", "native-temporal-fabric"]
+
+    def rejected(path):
+        raise ValueError("native evidence rejected")
+
+    monkeypatch.setattr(runtime_fabric, "conformance", rejected)
+    assert main(["fabric", "--native", "local-binary", "--json"]) == 1
+    payload = json.loads(capsys.readouterr().out)
+    assert payload["healthy"] is False
+    assert payload["checks"][-1]["ok"] is False
+    assert "native evidence rejected" in payload["checks"][-1]["detail"]
+
+    def unhealthy_smoke():
+        return operationalize.OperationalReport(
+            mode="smoke",
+            checks=(operationalize.OperationalCheck("vm", False, "rejected"),),
+        )
+
+    monkeypatch.setattr(operationalize, "run_smoke", unhealthy_smoke)
+    monkeypatch.setattr(
+        runtime_fabric, "conformance", lambda path: {"authority": "conformance_only"}
+    )
+    assert main(["fabric", "--native", "local-binary", "--json"]) == 1
+    payload = json.loads(capsys.readouterr().out)
+    assert payload["healthy"] is False
+    assert payload["checks"][0]["ok"] is False

@@ -86,15 +86,29 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install cross-runtime dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libssl-dev zlib1g-dev
+          python -m pip install -e ".[test]"
       - name: Configure
         run: >-
           cmake -S cpp_runtime -B build/cpp-runtime
           -DCMAKE_BUILD_TYPE=Release
           -DJARVISX_ENABLE_SANITIZERS=OFF
+          -DJARVISX_BUILD_HIERARCHICAL81=ON
       - name: Build
         run: cmake --build build/cpp-runtime --config Release --parallel 2
       - name: Test
         run: ctest --test-dir build/cpp-runtime -C Release --output-on-failure
+      - name: Require unified native encrypted temporal conformance
+        run: |
+          cmake --build build/cpp-runtime --target jarvisx-hyper-online-gif-rom jarvisx-hierarchical81 --config Release
+          jarvisx-operationalize unified --native build/cpp-runtime/jarvisx-hyper-online-gif-rom --hierarchical81 build/cpp-runtime/jarvisx-hierarchical81 --json
 
   production-container:
     name: Production container

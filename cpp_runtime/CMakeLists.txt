@@ -503,3 +503,32 @@ add_test(NAME gif-rom-replay COMMAND jarvisx-gif-rom --replay "${CMAKE_CURRENT_B
 set_tests_properties(gif-rom-emit PROPERTIES FIXTURES_SETUP gif_rom_file TIMEOUT 20)
 set_tests_properties(gif-rom-replay PROPERTIES FIXTURES_REQUIRED gif_rom_file TIMEOUT 20)
 set_tests_properties(gif-rom-regressions PROPERTIES TIMEOUT 20)
+
+# Native online nested GIF-ROM: independently versioned authenticated profile.
+option(JARVISX_BUILD_HYPER_ONLINE_GIF_ROM "Build native online nested GIF-ROM" ON)
+if(JARVISX_BUILD_HYPER_ONLINE_GIF_ROM)
+    find_package(OpenSSL 1.1.1 QUIET COMPONENTS Crypto)
+    if(OpenSSL_FOUND)
+        add_executable(jarvisx-hyper-online-gif-rom src/hyper_online_main.cpp)
+        target_link_libraries(jarvisx-hyper-online-gif-rom PRIVATE OpenSSL::Crypto)
+        jarvisx_harden(jarvisx-hyper-online-gif-rom)
+        add_test(NAME hyper-online-gif-rom-regressions
+            COMMAND jarvisx-hyper-online-gif-rom --self-test)
+        set_tests_properties(hyper-online-gif-rom-regressions PROPERTIES TIMEOUT 120)
+    else()
+        message(STATUS "OpenSSL Crypto not found; skipping hyper-online GIF-ROM")
+    endif()
+endif()
+
+# Opt-in full 81-bit reference: two resident 512^3 regions and four verified generations.
+option(JARVISX_BUILD_HIERARCHICAL81 "Build bounded native 81-bit GIF-ROM reference" OFF)
+if(JARVISX_BUILD_HIERARCHICAL81)
+    if(NOT CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
+        message(FATAL_ERROR "hierarchical81 requires GCC or Clang")
+    endif()
+    find_package(OpenSSL 1.1.1 REQUIRED COMPONENTS Crypto)
+    find_package(ZLIB 1.2.9 REQUIRED)
+    add_executable(jarvisx-hierarchical81 src/hierarchical81_main.cpp)
+    target_link_libraries(jarvisx-hierarchical81 PRIVATE OpenSSL::Crypto ZLIB::ZLIB)
+    jarvisx_harden(jarvisx-hierarchical81)
+endif()

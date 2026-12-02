@@ -51,6 +51,30 @@ This document is the authoritative implemented-versus-experimental capability ma
 | Hyperscale Geometric VM | Demonstration | `apps/hyperscale-geometric-vm/`, numerical tests and browser smoke workflow | 64,000 simulated particles; 4,000 drawn in Canvas fallback; exponent tower is symbolic, radial summary is untrained, and no canonical VM state is changed |
 | 3D Cyber-IDE Pixel Engine | Demonstration | `apps/cyber-ide-3d/`, deterministic model tests and scoped workflow | 1,000,000 LOC and 10^12 LOC/s are architectural/emulation arithmetic; the browser processes 2,500 bounded towers and reports measured rendering separately; no canonical VM state is changed |\n| 6400³ logical worker fabric | Reference laboratory / canonical geometry profile | `src/jarvisx/dr_moagi_worker_fabric.py`, `tests/test_dr_moagi_worker_fabric.py`, `docs/DR_MOAGI_6400_CUBE_WORKER_FABRIC.md`, ADR-032, ANN IDE API/container CI | exactly 262,144,000,000 logical worker coordinates partitioned into 1,000,000 64³-worker bricks; only bounded active workers and resident bricks execute through a bounded physical pool; logical cardinality is not physical parallelism |
 
+## Runtime fabric integration candidate
+
+The [system-wide runtime fabric upgrade](SYSTEM_RUNTIME_FABRIC_UPGRADE.md) and
+[native online GIF-ROM](HYPER_ONLINE_GIF_ROM.md) add a bounded native 512-engine,
+1,200-frame transaction engine and an independent Python authenticated reader.
+The portable interchange preserves **transition records**, not full native
+state snapshots or canonical VM authority. Local reference tests and native
+cross-runtime reconstruction passed; full CI and review remain required.
+Use `jarvisx-operationalize fabric --native <trusted-local-executable> --json`
+to require the existing control-plane smoke suite and native fabric check.
+Learned NCA v5 migration, common VM ABI, all-backend serializer adoption and
+crash-durable persistence remain outstanding. This entry does not imply
+promotion of the candidate or completion of ADR-016/017 migration.
+
+## Unified 81-bit integration candidate
+
+See [Unified Runtime Acceptance](UNIFIED_RUNTIME_ACCEPTANCE.md). The native
+81-bit reference now has an opt-in CMake target, a golden-trajectory conformance
+adapter and aggregate operational CLI. Two resident 512^3 regions evolve for
+four generations; the remaining logical domain is not evolved. Both native
+adapters passed fresh local generation and replay, while full repository CI
+and review remain required. No crash-durable transaction, common VM ABI or
+learned neural migration is asserted.
+
 ## Empirical evidence gate
 
 The C++ [Self-Verifying Omni Engine](SELF_VERIFYING_OMNI_ENGINE.md) is a separate

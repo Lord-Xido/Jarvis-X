@@ -164,6 +164,37 @@ or as the hardened container profile:
 docker compose -f compose.dr-moagi-os.yml up --build
 ```
 
+### Verify the native temporal runtime fabric
+
+The [system-wide runtime fabric upgrade](docs/SYSTEM_RUNTIME_FABRIC_UPGRADE.md)
+extends the existing typed-state contract with an independent Python authenticated
+reader for the native C++ GIF-ROM and exact portable transition-record interchange.
+This is a bounded conformance check, not an import of authoritative VM state.
+
+```bash
+cmake -S cpp_runtime -B build/cpp-runtime -DCMAKE_BUILD_TYPE=Release
+cmake --build build/cpp-runtime --target jarvisx-hyper-online-gif-rom
+jarvisx-operationalize fabric --native build/cpp-runtime/jarvisx-hyper-online-gif-rom --json
+```
+
+OpenSSL Crypto development libraries are required. The explicit target build and
+fabric check are required by the system operational CI gate. See
+[Native online GIF-ROM](docs/HYPER_ONLINE_GIF_ROM.md) for the native format and
+security boundaries.
+
+### Unified 81-bit runtime acceptance
+
+The [unified runtime acceptance contract](docs/UNIFIED_RUNTIME_ACCEPTANCE.md)
+adds the two-region 81-bit native reference to the existing temporal fabric.
+On a supported host, configure with `-DJARVISX_BUILD_HIERARCHICAL81=ON`,
+build both native targets and run:
+
+```bash
+jarvisx-operationalize unified --native build/cpp-runtime/jarvisx-hyper-online-gif-rom --hierarchical81 build/cpp-runtime/jarvisx-hierarchical81 --json
+```
+
+This is aggregate conformance, not a shared neural state or in-process ABI.
+
 The cross-language acceptance boundary is defined by
 [`system-operational.yml`](.github/workflows/system-operational.yml) and
 [System Operationalisation](docs/SYSTEM_OPERATIONALISATION.md).
