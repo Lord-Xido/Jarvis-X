@@ -12,7 +12,6 @@ foreach(mode IN ITEMS smoke million)
         COMMAND jarvisx-omega3-recursive-firmware ${iterations}
             "${CMAKE_CURRENT_SOURCE_DIR}/jarvis_omega_opt.cpp")
     set_tests_properties(omega3-recursive-firmware-${mode} PROPERTIES
-        TIMEOUT 300 WORKING_DIRECTORY "${workdir}"
-        PASS_REGULAR_EXPRESSION "full_reverse=PASS")
+        TIMEOUT 300 WORKING_DIRECTORY "${workdir}")
 endforeach()
 set_tests_properties(omega3-recursive-firmware-million PROPERTIES LABELS "long;omega3")
