@@ -512,3 +512,9 @@ if(JARVISX_BUILD_OMEGA3_RECURSIVE_FIRMWARE)
     endif()
     add_subdirectory(omega3_recursive_firmware)
 endif()
+
+# Nested 3D reversible bitwise reference (bounded self-test).
+add_executable(jarvisx-nested3d nested3d/jx_nested3d.cpp)
+jarvisx_harden(jarvisx-nested3d)
+add_test(NAME nested3d-reversible-regressions COMMAND jarvisx-nested3d)
+set_tests_properties(nested3d-reversible-regressions PROPERTIES TIMEOUT 30)
