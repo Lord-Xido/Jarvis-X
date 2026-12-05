@@ -1,0 +1,14 @@
+services:
+  vision:
+    build: .
+    ports: ['127.0.0.1:8000:8000']
+    environment:
+      JX_KEY: ${JX_KEY:?set encryption key}
+      JX_TOKEN: ${JX_TOKEN:?set access token}
+      JX_WORKERS: '4'
+    volumes: ['jxdata:/data']
+    mem_limit: 2g
+    cpus: 4
+    security_opt: ['no-new-privileges:true']
+volumes:
+  jxdata:

@@ -1,0 +1,313 @@
+{
+  "all_pass": true,
+  "iteration_grid": [
+    1000000,
+    1000000,
+    1000000
+  ],
+  "logical_iterations": 1000000000000000000,
+  "independent_comparisons": 108,
+  "shape_count": 6,
+  "accelerated_cases": [
+    {
+      "shape": [
+        2,
+        2,
+        2
+      ],
+      "steps": 999999999999999999,
+      "changed": true,
+      "forward": {
+        "dispatched_instructions": 5,
+        "axis_shift_passes": 6,
+        "verified_commits": 1,
+        "period_bound": 2,
+        "logical_steps": "999999999999999999"
+      },
+      "reverse": {
+        "dispatched_instructions": 5,
+        "axis_shift_passes": 6,
+        "verified_commits": 1,
+        "period_bound": 2,
+        "logical_steps": "999999999999999999"
+      },
+      "sha256": "9bfa5b4ad034f1f6b0274d23d29e13f3edd540cb0b283303ab22289bbc42fe24"
+    },
+    {
+      "shape": [
+        2,
+        2,
+        2
+      ],
+      "steps": 1000000000000000000,
+      "changed": false,
+      "forward": {
+        "dispatched_instructions": 5,
+        "axis_shift_passes": 0,
+        "verified_commits": 1,
+        "period_bound": 2,
+        "logical_steps": "1000000000000000000"
+      },
+      "reverse": {
+        "dispatched_instructions": 5,
+        "axis_shift_passes": 0,
+        "verified_commits": 1,
+        "period_bound": 2,
+        "logical_steps": "1000000000000000000"
+      },
+      "sha256": "bcd5c388a7c82d5dffb6e5795019b2fb23ca5529a1b0d19f4e10adc36074889c"
+    },
+    {
+      "shape": [
+        3,
+        5,
+        7
+      ],
+      "steps": 999999999999999999,
+      "changed": true,
+      "forward": {
+        "dispatched_instructions": 5,
+        "axis_shift_passes": 6,
+        "verified_commits": 1,
+        "period_bound": 8,
+        "logical_steps": "999999999999999999"
+      },
+      "reverse": {
+        "dispatched_instructions": 5,
+        "axis_shift_passes": 6,
+        "verified_commits": 1,
+        "period_bound": 8,
+        "logical_steps": "999999999999999999"
+      },
+      "sha256": "fd472dc8b9662995c4a836e39a7715e435fdf9222f9b553c2285feef29c0938b"
+    },
+    {
+      "shape": [
+        3,
+        5,
+        7
+      ],
+      "steps": 1000000000000000000,
+      "changed": false,
+      "forward": {
+        "dispatched_instructions": 5,
+        "axis_shift_passes": 0,
+        "verified_commits": 1,
+        "period_bound": 8,
+        "logical_steps": "1000000000000000000"
+      },
+      "reverse": {
+        "dispatched_instructions": 5,
+        "axis_shift_passes": 0,
+        "verified_commits": 1,
+        "period_bound": 8,
+        "logical_steps": "1000000000000000000"
+      },
+      "sha256": "d73581c722a5d41d18432e09d9b857319ba2afba311a43032eefcc3ab7cf3ac4"
+    },
+    {
+      "shape": [
+        32,
+        32,
+        32
+      ],
+      "steps": 999999999999999999,
+      "changed": true,
+      "forward": {
+        "dispatched_instructions": 5,
+        "axis_shift_passes": 6,
+        "verified_commits": 1,
+        "period_bound": 32,
+        "logical_steps": "999999999999999999"
+      },
+      "reverse": {
+        "dispatched_instructions": 5,
+        "axis_shift_passes": 6,
+        "verified_commits": 1,
+        "period_bound": 32,
+        "logical_steps": "999999999999999999"
+      },
+      "sha256": "eb855231b0a23db04ab227f154815147b2a97612e51594ad1946af7903056576"
+    },
+    {
+      "shape": [
+        32,
+        32,
+        32
+      ],
+      "steps": 1000000000000000000,
+      "changed": false,
+      "forward": {
+        "dispatched_instructions": 5,
+        "axis_shift_passes": 0,
+        "verified_commits": 1,
+        "period_bound": 32,
+        "logical_steps": "1000000000000000000"
+      },
+      "reverse": {
+        "dispatched_instructions": 5,
+        "axis_shift_passes": 0,
+        "verified_commits": 1,
+        "period_bound": 32,
+        "logical_steps": "1000000000000000000"
+      },
+      "sha256": "c5753cf085dbaf6f812659abdceb355464d4aefe421b5331f5ee5c47ea4660bf"
+    },
+    {
+      "shape": [
+        4,
+        1024,
+        1024
+      ],
+      "steps": 999999999999999999,
+      "changed": true,
+      "forward": {
+        "dispatched_instructions": 5,
+        "axis_shift_passes": 6,
+        "verified_commits": 1,
+        "period_bound": 1024,
+        "logical_steps": "999999999999999999"
+      },
+      "reverse": {
+        "dispatched_instructions": 5,
+        "axis_shift_passes": 6,
+        "verified_commits": 1,
+        "period_bound": 1024,
+        "logical_steps": "999999999999999999"
+      },
+      "sha256": "0e8616ce5009a5864e732f571b9d5ebcd0d326e3275843338b476626547dad2b"
+    },
+    {
+      "shape": [
+        4,
+        1024,
+        1024
+      ],
+      "steps": 1000000000000000000,
+      "changed": false,
+      "forward": {
+        "dispatched_instructions": 5,
+        "axis_shift_passes": 0,
+        "verified_commits": 1,
+        "period_bound": 1024,
+        "logical_steps": "1000000000000000000"
+      },
+      "reverse": {
+        "dispatched_instructions": 5,
+        "axis_shift_passes": 0,
+        "verified_commits": 1,
+        "period_bound": 1024,
+        "logical_steps": "1000000000000000000"
+      },
+      "sha256": "d6a93abec8c89cdcef5308a604f9165d874a2dd0a12d48e1ab18a54a6380ce0e"
+    },
+    {
+      "shape": [
+        4,
+        128,
+        968
+      ],
+      "steps": 999999999999999999,
+      "changed": true,
+      "forward": {
+        "dispatched_instructions": 5,
+        "axis_shift_passes": 6,
+        "verified_commits": 1,
+        "period_bound": 1024,
+        "logical_steps": "999999999999999999"
+      },
+      "reverse": {
+        "dispatched_instructions": 5,
+        "axis_shift_passes": 6,
+        "verified_commits": 1,
+        "period_bound": 1024,
+        "logical_steps": "999999999999999999"
+      },
+      "sha256": "1845e445bcff7140ac4b2eb17f434bc41766365ef0b2ba52231c831cb11cc505"
+    },
+    {
+      "shape": [
+        4,
+        128,
+        968
+      ],
+      "steps": 1000000000000000000,
+      "changed": false,
+      "forward": {
+        "dispatched_instructions": 5,
+        "axis_shift_passes": 0,
+        "verified_commits": 1,
+        "period_bound": 1024,
+        "logical_steps": "1000000000000000000"
+      },
+      "reverse": {
+        "dispatched_instructions": 5,
+        "axis_shift_passes": 0,
+        "verified_commits": 1,
+        "period_bound": 1024,
+        "logical_steps": "1000000000000000000"
+      },
+      "sha256": "f2fe6127c48ed9733b7875213e834035249b38452562bd902e2e9513172e1a43"
+    },
+    {
+      "shape": [
+        1,
+        1,
+        1
+      ],
+      "steps": 999999999999999999,
+      "changed": false,
+      "forward": {
+        "dispatched_instructions": 5,
+        "axis_shift_passes": 0,
+        "verified_commits": 1,
+        "period_bound": 1,
+        "logical_steps": "999999999999999999"
+      },
+      "reverse": {
+        "dispatched_instructions": 5,
+        "axis_shift_passes": 0,
+        "verified_commits": 1,
+        "period_bound": 1,
+        "logical_steps": "999999999999999999"
+      },
+      "sha256": "26e5bfe4b0686167e3e4e0aac40cbae03515171d375f91ea563c9c044e9c5cc7"
+    },
+    {
+      "shape": [
+        1,
+        1,
+        1
+      ],
+      "steps": 1000000000000000000,
+      "changed": false,
+      "forward": {
+        "dispatched_instructions": 5,
+        "axis_shift_passes": 0,
+        "verified_commits": 1,
+        "period_bound": 1,
+        "logical_steps": "1000000000000000000"
+      },
+      "reverse": {
+        "dispatched_instructions": 5,
+        "axis_shift_passes": 0,
+        "verified_commits": 1,
+        "period_bound": 1,
+        "logical_steps": "1000000000000000000"
+      },
+      "sha256": "26e5bfe4b0686167e3e4e0aac40cbae03515171d375f91ea563c9c044e9c5cc7"
+    }
+  ],
+  "actual_cycles": {
+    "cycles": 1000000,
+    "dispatched_instructions": 10000000,
+    "axis_shift_passes": 12000000,
+    "verified_commits": 2000000,
+    "seconds": 0.22323268400032248,
+    "cube_bytes": 8
+  },
+  "invalid_geometry_rejected": true,
+  "invalid_direction_rejected": true,
+  "invalid_steps_rejected": true,
+  "elapsed_seconds": 1.0512904300003356
+}

@@ -1,0 +1,47 @@
+name: Cloud Vision-ROM v3
+
+on:
+  pull_request:
+    paths:
+      - "cloud_runtime/vision_rom_v3/**"
+      - ".github/workflows/cloud-vision-rom-v3.yml"
+  push:
+    branches: [main, develop]
+    paths:
+      - "cloud_runtime/vision_rom_v3/**"
+      - ".github/workflows/cloud-vision-rom-v3.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: cloud_runtime/vision_rom_v3
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install native dependencies
+        run: sudo apt-get update && sudo apt-get install -y g++ make pkg-config libpoppler-cpp-dev libpoppler-dev libssl-dev zlib1g-dev ffmpeg
+      - name: Install Python dependencies
+        run: python -m pip install -r requirements.txt
+      - name: Build native codec and quine
+        run: make -j2
+      - name: Generate synthetic PDF fixture
+        run: python make_fixture.py
+      - name: Verify bytecode and iteration acceleration
+        run: python test_vm.py
+      - name: Verify multimedia runtime, crypto and quine
+        run: python test_runtime.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cloud-vision-rom-v3-receipts
+          path: |
+            cloud_runtime/vision_rom_v3/verification.json
+            cloud_runtime/vision_rom_v3/vm_verification.json
