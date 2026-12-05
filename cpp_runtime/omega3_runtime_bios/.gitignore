@@ -1,0 +1,15 @@
+/ann.o
+/bios
+/bios.rom
+/bios_state.bin
+/tiles.bin
+/receipts.txt
+/generated
+/generated.cpp
+/actual.txt
+/expected.txt
+/results.txt
+/replay.txt
+/replay.sha256
+/fault_*.txt
+/benchmark.csv

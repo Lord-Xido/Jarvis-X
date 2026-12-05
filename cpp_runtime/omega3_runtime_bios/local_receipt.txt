@@ -1,0 +1,39 @@
+# Prior local experiment — 2026-12-05
+This is a transcription of the local reproducible results, not a GitHub CI receipt.
+
+BIOS_ROM_bytes=1024
+BIOS_ROM_sha256=e09ad3bbf1c4e6dda0d4aa7abad8b26e0b7dbe2fc33c7a2464aa154ca850c721
+POST=pass field_pairs=65536 literal_skip=257
+horizon_residue=1480
+kernel_verified=1
+boot_state_root=baadf29f2c3390dabc0ece0a3c7a1a1d946771b1bde6615fab1568238323c194
+handoff=linked_ann_runtime
+ANN_parameters=300
+training_updates=32400
+heldout_tasks=92
+verified_library_macros=6
+mode=0 solved=0 candidates=828
+mode=1 solved=30 candidates=433485
+mode=2 solved=34 candidates=429637
+mode=3 solved=58 candidates=239430
+generated_functions=58
+runtime_import_tiles=64
+runtime_truth_checks=16384
+runtime_receipt_root=f957fd597618c4ee9d4ebcdd4081f291028679f6ee8168172b19b3460be0dfa9
+logical_bytes=1000000000000
+active_tiles=128
+active_payload_bytes=65536
+final_root=a6db1e79faf9aaec9eea8f81fa5361b4444b7e6b2c037286b515e43a9233fdf0
+boot=pass
+bios_state.bin: OK
+bios.rom: OK
+kernel rejection: pass (exit 2)
+runtime rejection: pass (exit 3)
+rom rejection: pass (exit 1)
+Generated native C++: 58 functions x 256 inputs verified.
+
+Source SHA-256:
+763f251ac8f2c1a76f2eba979f6d685da636f7b468ae0081557c99673172c446  bios.cpp
+d3e78b0caed1c25ca716cc5aa6bbb8f52adfa99c634353bff6b500a59dfa8af8  legacy_vm.cpp
+e0dfb832611a69940bad6ee3ffc02b5b9c4afb8853b3485cb6cddfc1d199971b  ann_runtime.cpp
+d7c03c63cb7c4dabef13c65f6714a0a909efa9d3749f38c1c7f4910e002f6d7b  run.sh
