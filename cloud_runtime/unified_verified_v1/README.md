@@ -1,0 +1,7 @@
+# Unified Verified Runtime v1 — recovered core integration candidate
+
+Recovered from the Dec 5 local package: unified.py, codec.cpp, and the earlier swarm.py. The engine.py dependency is copied from merged PR #546; worker.py and test_core.py are newly authored integration adapters, not recovered original files. The original ZIP could not be opened in this session, so the original API, UI, Docker, fixture, quine and full test suite are not ported. Do not treat this as a byte-exact package synchronization. No user media, credentials or historical private input hashes are included.
+
+The core preserves JXIR/1 fixed-program cross-backend transforms, 32^3-byte blocks, five-mode selection with fitted causal byte predictor, HKDF/AES-GCM encrypted source and reports, SQLite transaction and rollback. Worker limits and local process separation are not an OS sandbox; authorized trusted input only. No public service or multi-tenant isolation.
+
+Linux smoke: install ../vision_rom_v3/requirements.txt, compile codec.cpp as libjx.so with g++ -std=c++17 -O3 -fPIC -shared, run node test.mjs from experimental/symbol_rom_80k, then python test_core.py here. See CI workflow for exact commands. The new test uses synthetic generated C++ instead of private source data. It must pass before promotion. Earlier local package results (1M 8-byte cycles, 96 cross-backend checks, 1,001,083 source bytes) are historical, not fresh results on this recovered integration.

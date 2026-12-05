@@ -1,0 +1,4 @@
+libjx.so
+__pycache__/
+*.sqlite*
+.env
