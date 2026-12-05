@@ -1,0 +1,11 @@
+.env
+.env.*
+.venv/
+__pycache__/
+libjx.so
+vision_quine
+store/
+replica.cpp
+JARVIS-X_80K_virtual_frame.pdf
+/verification.json
+/vm_verification.json

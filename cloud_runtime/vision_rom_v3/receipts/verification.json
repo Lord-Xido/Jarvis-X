@@ -1,0 +1,155 @@
+{
+  "all_pass": true,
+  "modalities": [
+    {
+      "modality": "pdf",
+      "bytes": 95846,
+      "objects": 4,
+      "encrypted_payload_bytes": 200504,
+      "exact": true,
+      "preview": true
+    },
+    {
+      "modality": "image",
+      "bytes": 303,
+      "objects": 2,
+      "encrypted_payload_bytes": 651,
+      "exact": true,
+      "preview": true
+    },
+    {
+      "modality": "audio",
+      "bytes": 16044,
+      "objects": 2,
+      "encrypted_payload_bytes": 6646,
+      "exact": true,
+      "preview": true
+    },
+    {
+      "modality": "video",
+      "bytes": 37764,
+      "objects": 3,
+      "encrypted_payload_bytes": 417426,
+      "exact": true,
+      "preview": true
+    },
+    {
+      "modality": "text",
+      "bytes": 87000,
+      "objects": 4,
+      "encrypted_payload_bytes": 48591,
+      "exact": true,
+      "preview": true
+    },
+    {
+      "modality": "binary",
+      "bytes": 100003,
+      "objects": 4,
+      "encrypted_payload_bytes": 100380,
+      "exact": true,
+      "preview": false
+    }
+  ],
+  "source_bytes_verified": 336960,
+  "virtual_tiles": [
+    {
+      "tile": [
+        0,
+        0
+      ],
+      "pixels": 1048576,
+      "mode": 2,
+      "raw_sha256": "b84a11314d8dba2e313636b8a0888d02febe647d81723a3c3cf8d46460105e6f",
+      "encoded_bytes": 18376,
+      "exact": true,
+      "first_bit": 0
+    },
+    {
+      "tile": [
+        39,
+        21
+      ],
+      "pixels": 1048576,
+      "mode": 1,
+      "raw_sha256": "1be115fd04e8412324b2ae8025afcbf023151580ff81c747141ae525cce0d66a",
+      "encoded_bytes": 27996,
+      "exact": true,
+      "first_bit": 55051517952
+    },
+    {
+      "tile": [
+        78,
+        43
+      ],
+      "pixels": 123904,
+      "mode": 2,
+      "raw_sha256": "57ea313d4a49540401cdec08f147494acc7231f0d9cc9045274b244b476dd57f",
+      "encoded_bytes": 2208,
+      "exact": true,
+      "first_bit": 112724475904
+    }
+  ],
+  "power_endpoint_receipts": [
+    {
+      "tile": [
+        39,
+        21
+      ],
+      "pixels": 1048576,
+      "source_sha256": "1be115fd04e8412324b2ae8025afcbf023151580ff81c747141ae525cce0d66a",
+      "candidate_sha256": "d3a818730a7bbc55d59da28850ea4fa050cb3e312a96fe93cc8dff01e415eb75",
+      "exact_inverse": true,
+      "forward": {
+        "dispatched_instructions": 5,
+        "axis_shift_passes": 6,
+        "verified_commits": 1,
+        "period_bound": 1024,
+        "logical_steps": "999999999999999999"
+      },
+      "reverse": {
+        "dispatched_instructions": 5,
+        "axis_shift_passes": 6,
+        "verified_commits": 1,
+        "period_bound": 1024,
+        "logical_steps": "999999999999999999"
+      },
+      "coordinate_order": "x-fastest iteration index i+1000000*j+1000000000000*k"
+    },
+    {
+      "tile": [
+        39,
+        21
+      ],
+      "pixels": 1048576,
+      "source_sha256": "1be115fd04e8412324b2ae8025afcbf023151580ff81c747141ae525cce0d66a",
+      "candidate_sha256": "1be115fd04e8412324b2ae8025afcbf023151580ff81c747141ae525cce0d66a",
+      "exact_inverse": true,
+      "forward": {
+        "dispatched_instructions": 5,
+        "axis_shift_passes": 0,
+        "verified_commits": 1,
+        "period_bound": 1024,
+        "logical_steps": "1000000000000000000"
+      },
+      "reverse": {
+        "dispatched_instructions": 5,
+        "axis_shift_passes": 0,
+        "verified_commits": 1,
+        "period_bound": 1024,
+        "logical_steps": "1000000000000000000"
+      },
+      "coordinate_order": "x-fastest iteration index i+1000000*j+1000000000000*k"
+    }
+  ],
+  "pixels_verified": 2221056,
+  "native_codec_shapes_tested": 3,
+  "unauthorized_rejected": true,
+  "tamper_rejected": true,
+  "gcm_tag_rejected": true,
+  "persistence_reopen": true,
+  "quine_exact": true,
+  "quine_sha256": "95fc4747c8f510eb6900662011b09214edd9515b2217bae97350dbb00a2ea060",
+  "quine_selftest": "selftest PASS; quine bytes=20329 SHA256=95fc4747c8f510eb6900662011b09214edd9515b2217bae97350dbb00a2ea060",
+  "elapsed_seconds": 1.442,
+  "environment": "local FastAPI TestClient, compiled C++17, local encrypted disk; not cloud deployment"
+}
