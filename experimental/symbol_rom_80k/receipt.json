@@ -1,0 +1,19 @@
+{
+  "assertions": 64,
+  "all_pass": true,
+  "capacity": [
+    {
+      "symbolsPerFrame": "3600000000",
+      "symbolsPerSecond": "864000000000",
+      "complete64ByteLinesPerSecond": "13500000000",
+      "logicalFrames": "1000000"
+    },
+    {
+      "symbolsPerFrame": "56250000",
+      "symbolsPerSecond": "13500000000",
+      "complete64ByteLinesPerSecond": "210937500",
+      "logicalFrames": "1000000"
+    }
+  ],
+  "scope": "direct JS selftest, no compilation or full raster"
+}

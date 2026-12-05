@@ -1,0 +1,39 @@
+name: Symbol-ROM and unified core
+on:
+  pull_request:
+    paths:
+      - 'experimental/symbol_rom_80k/**'
+      - 'cloud_runtime/unified_verified_v1/**'
+      - 'cloud_runtime/vision_rom_v3/requirements.txt'
+      - '.github/workflows/symbol-rom-unified.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  conformance:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Procedural symbol ROM and generated C++
+        working-directory: experimental/symbol_rom_80k
+        run: |
+          node test.mjs
+          g++ -std=c++17 -Wall -Wextra -pedantic-errors generated.cpp -o generated
+          ./generated
+      - name: Install multimedia dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+          python -m pip install -r cloud_runtime/vision_rom_v3/requirements.txt
+      - name: Unified core cross-backend and transactional smoke
+        working-directory: cloud_runtime/unified_verified_v1
+        run: |
+          g++ -std=c++17 -O3 -fPIC -shared codec.cpp -o libjx.so
+          python test_core.py
