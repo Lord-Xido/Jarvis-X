@@ -1,0 +1,6 @@
+PASS address_roundtrips=100003 each linear_and_morton; logical_voxels=512000000000000
+training_steps=12000 heldout_before=1000/4000 after=4000/4000
+PASS rollback determinism active_tiles=8 active_voxels=32768 committed_ticks=32 voxel_updates=1048576 payload_bytes=262144 digest=75523689efda99f0
+query_linear=511999999999999 morton=1974714295648255 predicted_class=0
+projection=1920x1080 ray_samples=290361201 surface_hits=427772
+render_seconds=2.20072 total_seconds=2.50825
