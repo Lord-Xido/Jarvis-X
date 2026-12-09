@@ -1,0 +1,15 @@
+Historical local test receipt for original illustration (not published in this branch). Timings are not CI measurements.
+
+PASS 10000 address round trips; 32768 exhaustive local causal comparisons; 512 codec cases; rollback; replay; resume; corrupt checkpoint rejection
+PASS independent scalar certificate replay; prefix=3 skipped=999999999999999999999999999999999999999999999999999997 fixed=1 final_error=1
+PASS 50 random packed/scalar selections, 60 identical full prefix checkpoints, 10 fault rollbacks, corrupted and rehashed false certificate rejection
+scalar_seconds=0.688423 packed_seconds=0.393488 speedup=1.74954 epochs=100 identical_checkpoint=yes
+logical_voxels=512000000000000 sampled_voxels=64000 horizon=1000000000000000000000000000000000000000000000000000000
+executed=5 skipped=999999999999999999999999999999999999999999999999999995 fixed=1
+initial_error=7986 final_error=225 causal_checks=2560000 seconds=0.021155
+rule=6,3 prefix_receipt=f78406a40a9118b0ca5e0e3b4139cbb8741090a4ef8bbe71df1d9f610fffd275
+PASS independent scalar certificate replay; prefix=5 skipped=999999999999999999999999999999999999999999999999999995 fixed=1 final_error=225
+PASS independent scalar certificate replay; prefix=5 skipped=999999999999999999999999999999999999999999999999999995 fixed=1 final_error=225
+address=256003200040000 state_bit=1
+
+Synthetic fixture local retest: all self-tests passed; 40^3 sampled voxels; 4 executed epochs; fixed point verified by scalar replay; initial error 7986, final error 4; 2,048,000 causal checks. Timing is environment-dependent.
