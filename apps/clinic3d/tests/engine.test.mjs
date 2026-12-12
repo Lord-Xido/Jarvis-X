@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 import { randomBytes } from 'node:crypto';
 import { BYTECODE,PROGRAM_SHA256,sha,encodeCube,decodeCube,voxelize,seal,
  openPacket,run,setEnabled } from '../engine.mjs';
-test('bitcode fixed 14x32 bit instructions',()=>{
- assert.equal(BYTECODE.length,56);assert.equal(sha(BYTECODE),PROGRAM_SHA256);
+test('bitcode fixed 15x32 bit instructions',()=>{
+ assert.equal(BYTECODE.length,60);assert.equal(sha(BYTECODE),PROGRAM_SHA256);
 });
 test('3D transform reverses every bit for variable sizes',()=>{
  for(const n of [0,1,2,7,8,9,16,64,125,511,512,999]){
@@ -31,7 +31,7 @@ test('3 authenticated clinical stages, no treatment orders',()=>{
  const r=run({text:'jaw swelling and trouble swallowing',flags:[],language:'en'});
  assert.equal(r.classification,'SIMULATION_RED_FLAG');
  assert.equal(r.stageProofs.length,3);assert.equal(r.orders.length,0);
- assert.equal(r.trace.length,13);assert.equal(r.cube.voxels.length,512);
+ assert.equal(r.trace.length,14);assert.equal(r.cube.voxels.length,512);
 });
 test('unrecognised case never cleared',()=>{
  assert.equal(run({text:'other symptom',flags:[],language:'zu'}).classification,'UNASSESSED_NOT_CLEARED');
