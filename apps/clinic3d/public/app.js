@@ -23,12 +23,14 @@ $('form').addEventListener('submit',async e=>{
    body:JSON.stringify({text:$('text').value,language:$('lang').value,flags:[]})});
   const d=await r.json();if(!r.ok)throw new Error(d.error||'Simulation failed');
   voxels=d.cube.voxels;
+  const v=d.virtualIterations;
+  $('virtual-stat').textContent=v ? v.virtualIterations+' exact symbolic folds; '+v.decimalDigits+' decimal digits; '+v.orbitCount+' reversible 3D orbits; round-trip '+(v.roundTripVerified?'verified':'failed') : 'No virtual fold';
   $('status').textContent=d.classification+' — '+d.notice;
   for(const item of d.evidence){const p=document.createElement('p'),a=document.createElement('a');
     a.href=item.url;a.target='_blank';a.rel='noopener noreferrer';a.textContent=item.title+' (source index)';
     p.append(a);$('sources').append(p);
   }
-  $('trace').textContent=JSON.stringify({bytecode:d.bytecode,stageProofs:d.stageProofs,trace:d.trace},null,2);
+  $('trace').textContent=JSON.stringify({bytecode:d.bytecode,stageProofs:d.stageProofs,virtualIterations:d.virtualIterations,trace:d.trace},null,2);
  }catch(err){$('status').textContent=String(err.message)}
 });
 $('login').addEventListener('click',async()=>{

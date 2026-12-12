@@ -1,11 +1,11 @@
-# Clinic3D 0.3 — 3D bitwise staging VM
+# Clinic3D 0.4 — 3D bitwise staging VM with exact 1000^1000 virtual fold
 
 **WARNING: Synthetic-data engineering simulator only. Not a medical device, diagnosis,
 triage system, guideline recommender or patient service. Never enter personal health
 information. The keyword rules are intentionally unvalidated.**
 
 This isolated folder integrates a front-end HTML/CSS/JS experience, an interpreter
-for 14 fixed 32-bit VM instructions, 8x8x8 numerical lattice processing, reversible
+for 15 fixed 32-bit VM instructions, 8x8x8 numerical lattice processing, reversible
 3D byte-position shuffling, AES-256-GCM authenticated handoffs, a curated evidence
 SOURCE index, and a server-authenticated admin pause control.
 
@@ -27,7 +27,7 @@ implementation keeps sessions, admin audit and kill-switch state only in RAM; it
 does not satisfy production security or durability requirements.
 
 The executable instruction order is:
-INGEST -> ENCODE_3D -> PERCEIVE -> SEAL[0] -> OPEN[0] -> REASON ->
+INGEST -> ENCODE_3D -> VIRTUAL_FOLD -> PERCEIVE -> SEAL[0] -> OPEN[0] -> REASON ->
 SEAL[1] -> OPEN[1] -> RETRIEVE -> SEAL[2] -> OPEN[2] -> GUARD -> EMIT -> HALT.
 
 The signed-build mechanism from the earlier local v1 package is NOT claimed here:
@@ -54,3 +54,12 @@ technical validation notes without claims of medical safety or efficacy.
 Public health deployment requires licensed clinician oversight, clinically
 validated multilingual assessment, guideline governance, independent safety
 and security review, POPIA compliance and SAHPRA assessment where applicable.
+
+## Exact virtual-iteration contract
+
+The new `VIRTUAL_FOLD` opcode performs a bounded **symbolic equivalent** of
+`1000^1000` reversible 3D encode/transport/decode cycles on a copy of the 512-byte
+numerical lattice. It does **not** physically enumerate 1000^1000 iterations,
+create medical intelligence or perform 1000^1000 encryptions. See
+`docs/VIRTUAL_ITERATIONS_1000_POWER_1000.md` for the proof, inverses and limitations.
+The clinical classifier and clinician safeguards are unchanged.

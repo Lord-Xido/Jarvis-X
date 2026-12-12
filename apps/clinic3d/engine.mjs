@@ -1,14 +1,15 @@
 // Clinic3D 0.3 -- synthetic-only, unvalidated 3D bitwise clinical workflow.
 // Reversible lattice transform is obfuscation, NOT cryptographic protection.
 import { createHash, createCipheriv, createDecipheriv, hkdfSync, randomBytes } from 'node:crypto';
+import { virtualFoldVolume } from './virtual-iterations.mjs';
 
 export const SIDE = 8;
 export const OPCODES = Object.freeze({
   INGEST: 1, ENCODE_3D: 2, PERCEIVE: 3, SEAL: 4, OPEN: 5,
-  REASON: 6, RETRIEVE: 7, GUARD: 8, EMIT: 9, HALT: 255
+  REASON: 6, RETRIEVE: 7, GUARD: 8, EMIT: 9, VIRTUAL_FOLD: 10, HALT: 255
 });
 export const PROGRAM = Object.freeze([
-  [1,0],[2,0],[3,0],[4,0],[5,0],[6,0],[4,1],
+  [1,0],[2,0],[10,0],[3,0],[4,0],[5,0],[6,0],[4,1],
   [5,1],[7,0],[4,2],[5,2],[8,0],[9,0],[255,0]
 ]);
 export const BYTECODE = Buffer.from(PROGRAM.flatMap(([op,arg]) => [op,arg,0,0]));
@@ -134,6 +135,7 @@ export function run(input, options={}) {
     switch(op) {
       case 1: state={input:clean};break;
       case 2: state.volume=Array.from(voxelize(clean.text));break;
+      case 10: state.virtual=virtualFoldVolume(state.volume,encodeCube,decodeCube);break;
       case 3: state.perception={reportedText:clean.text,flags:clean.flags,
                   provenance:'user-supplied-unverified',cubeSide:SIDE};break;
       case 4:
@@ -154,7 +156,7 @@ export function run(input, options={}) {
       case 9:
         return {simulation:true,runId,classification:state.reasoning.classification,
           notice:state.notice,evidence:state.evidence,orders:state.orders,
-          cube:{side:SIDE,voxels:state.volume},stageProofs:packets,
+          cube:{side:SIDE,voxels:state.volume},virtualIterations:state.virtual,stageProofs:packets,
           bytecode:{sha256:PROGRAM_SHA256,wordBits:32,instructionCount:PROGRAM.length},
           trace};
       case 255: return state;
