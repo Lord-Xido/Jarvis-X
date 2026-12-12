@@ -1,0 +1,4 @@
+Independent Python verification: bytecode, counters, 64 tile addresses, 256 target words, final Hamming loss=0 PASS
+million.state 51857c1fb4b193ccde2cd86710440e713a81233b1e5abc5233d06be09f84ed3d
+million.bin 490120a55b45db6e0f1099fd6e4739d0532d8009da76663e4bc646380726ad0e
+External bytecode replay identical: PASS

@@ -1,0 +1,24 @@
+name: Omega3 Inward Geometric C++ VM
+on:
+  push:
+    branches: [main, develop]
+    paths:
+      - 'cpp_runtime/omega3_inward_geometric_vm/**'
+      - '.github/workflows/omega3-inward-geometric-cpp.yml'
+  pull_request:
+    branches: [main, develop]
+    paths:
+      - 'cpp_runtime/omega3_inward_geometric_vm/**'
+      - '.github/workflows/omega3-inward-geometric-cpp.yml'
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install build dependencies
+        run: sudo apt-get update && sudo apt-get install -y g++ libssl-dev python3
+      - name: Verify runtime, replay and sanitizer
+        run: bash cpp_runtime/omega3_inward_geometric_vm/verify.sh

@@ -1,0 +1,7 @@
+selftest: 10000 Morton/permutation/fold/fast-forward; 256 halo scalar; 5 malformed programs; fault gate; checkpoint replay PASS
+iterations=1000000 seconds=0.335575 iterations_per_second=2.97996e+06
+objective_before=8168 objective_after=0 accepted=7722 hold=992278 majority=205 repair=7517
+tiles=64 payload_bytes=2048 cursor=692839392,404027811,440055046 rotation=72
+program_sha256=490120a55b45db6e0f1099fd6e4739d0532d8009da76663e4bc646380726ad0e
+state_sha256=51857c1fb4b193ccde2cd86710440e713a81233b1e5abc5233d06be09f84ed3d
+checkpoint_readback=PASS
