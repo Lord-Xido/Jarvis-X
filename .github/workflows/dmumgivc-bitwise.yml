@@ -1,0 +1,17 @@
+name: DMUMGIVC bitwise reference
+on:
+  pull_request:
+    paths:
+      - 'experimental/dmumgivc_omega3/**'
+      - '.github/workflows/dmumgivc-bitwise.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  reference:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile and verify
+        run: sh experimental/dmumgivc_omega3/test.sh
