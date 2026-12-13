@@ -1,0 +1,21 @@
+instructions=30 bytes=240
+semantic_fuel=624 reference_dispatch=624 optimised_dispatch=324
+receipt_sha256=5dfbc3b831467e75608aeacbae9de6a3e1a95317ed85061adaf9df5b6f4c3978
+training_accuracy=64/64 heldout_accuracy=32/32
+stencil_checks=12/12
+rejected reserved bits: reserved operand
+rejected register: register
+rejected unknown opcode: unknown opcode
+rejected bad branch: branch target
+rejected missing halt: terminal protocol
+rejected noncanonical address: coordinate
+rejected protected media store: CPU region permission
+rejected fuel reference: fuel
+rejected fuel optimised: fuel
+rejected preverify corruption: media reconstruction
+rejected postverify mutation: stale verification
+rejected stale inference: prediction missing
+negative_checks=13/13
+media_roundtrip=4/4 bytes=87552 tiles=14 tile_payload=3670016
+checkpoint_bytes=4026232 SHA256 readback and corruption check: 2/2
+ASan/UBSan exit status 0; no diagnostics
