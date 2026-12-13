@@ -1,0 +1,5 @@
+verified_tiles=510
+sha256=e2118f5bfa83b4f8bbc96bfbd23aea56136fbaad591cb95f91a2f159c2a7ad8e
+online_steps=510 checkpoint=PASS
+tiles=510 candidate_roundtrips=3414 payload=23991318 rom_bytes=24018408 seconds=19.992 source_sha256=e2118f5bfa83b4f8bbc96bfbd23aea56136fbaad591cb95f91a2f159c2a7ad8e
+selected=2,2,0 level=6 tiles=510
