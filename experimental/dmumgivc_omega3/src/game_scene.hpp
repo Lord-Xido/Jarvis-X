@@ -1,0 +1,8 @@
+#pragma once
+template<class G,class Load> Frame game_scene(G& g,Load load,U tick,U phase){
+ g.eye={7.5,10.5,10.5};g.forward=norm(V{0,0,0}-g.eye);g.right=norm(cross(g.forward,V{0,1,0}));g.up=cross(g.right,g.forward);
+ auto c=[](U a){return double(a)-3.5;};
+ for(int z=0;z<8;z++)for(int x=0;x<8;x++){double a=c(x),b=c(z);RGB col=(x+z)%2?RGB{36,77,93}:RGB{49,95,111};if(load({98,0,0})==1){for(int q=0;q<4;++q){U v=load({U(x),U(20+q),U(z)});RGB m{B(v>>16),B(v>>8),B(v)};double l=a-.49+.49*(q&1),k=b-.49+.49*(q>>1);g.quad({l,0,k},{l,0,k+.49},{l+.49,0,k+.49},{l+.49,0,k},m);}}else {g.quad({a-.49,0,b-.49},{a-.49,0,b+.49},{a+.49,0,b+.49},{a+.49,0,b-.49},col);}U tile=load({U(x),10,U(z)});if(tile==1){g.cube({a,.40,b},.40,0,{64,113,158});g.cube({a,.84,b},.26,0,{103,177,214});}if(tile==2)g.cube({a,.48+.09*std::sin(tick*.3),b},.20,tick*.18,{255,198,53});if(tile==3){g.cube({a,.13,b},.40,0,{38,219,143});for(int i:{-1,1})g.cube({a+i*.31,.65,b},.13,0,{45,246,170});}}
+ double t=load({97,0,0})==1?1.0:std::min(1.0,double(phase+1)/6.0);t=t*t*(3-2*t);double x=c(load({0,0,0}))*t+c(load({2,0,0}))*(1-t),z=c(load({1,0,0}))*t+c(load({3,0,0}))*(1-t);double dx=double(load({0,0,0}))-double(load({2,0,0})),dz=double(load({1,0,0}))-double(load({3,0,0}));double angle=(dx||dz)?std::atan2(dx,dz):0;
+ auto p=[&](double a,double b,double d){return V{x+a*std::cos(angle)+d*std::sin(angle),b,z-a*std::sin(angle)+d*std::cos(angle)};};g.tri(p(0,.78,.44),p(-.42,.34,-.32),p(.42,.34,-.32),{255,175,124});g.tri(p(-.42,.34,-.32),p(.42,.34,-.32),p(0,.65,-.33),{173,58,88});g.cube(p(0,.65,-.04),.14,angle,{113,224,247});g.cube(p(0,.37,-.43),.095,angle,{255,207,74});return std::move(g.f);
+}

@@ -1,0 +1,1 @@
+PASS objects=5 input_bytes=6430 ROM_tiles=811 program_bytes=96 frames=24 dual_steps=384 triangles=31632 depth_writes=1224405 faults_rejected=5 state_bytes=2823456 Q=10^9000+3 residue=3
