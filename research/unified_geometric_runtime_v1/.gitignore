@@ -1,0 +1,10 @@
+/jx
+/jx_sanitized
+/*.raw
+/*.rgb
+/*.pcm
+/input.*
+/output.*
+/checkpoint.bin
+/checkpoint.bin.tmp
+/__pycache__/
