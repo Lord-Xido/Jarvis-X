@@ -1,0 +1,24 @@
+name: Omega3 Neural Operator v5
+on:
+  push:
+    branches: [main, develop]
+    paths:
+      - 'cpp_runtime/omega3_neural_operator_v5/**'
+      - '.github/workflows/omega3-neural-operator-v5.yml'
+  pull_request:
+    branches: [main, develop]
+    paths:
+      - 'cpp_runtime/omega3_neural_operator_v5/**'
+      - '.github/workflows/omega3-neural-operator-v5.yml'
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install dependencies
+        run: sudo apt-get update && sudo apt-get install -y g++ libssl-dev libzstd-dev python3
+      - name: Verify geometry, training, checkpoint and lossless codec
+        run: bash cpp_runtime/omega3_neural_operator_v5/verify.sh

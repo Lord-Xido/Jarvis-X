@@ -1,0 +1,3 @@
+e2118f5bfa83b4f8bbc96bfbd23aea56136fbaad591cb95f91a2f159c2a7ad8e  original RGB8 and decoded RGB8
+64ad0d86337d4f067ca2373eee27d5844fb0840955c5bcfd792c5e8e258aa0d4  image.bin (identical to v4)
+Historical full-frame receipt; image input and generated ROM are not committed.

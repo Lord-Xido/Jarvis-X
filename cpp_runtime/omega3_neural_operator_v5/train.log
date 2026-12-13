@@ -1,0 +1,5 @@
+before_train samples=160 mse=0.229329 top1=0 top3=1 verified_best=32 mean_regret=0.0104894 mean_ratio=1.18545
+before_holdout samples=64 mse=0.229797 top1=0 top3=0 verified_best=12 mean_regret=0.0100658 mean_ratio=1.17617
+after_train samples=160 mse=0.00261075 top1=76 top3=119 verified_best=139 mean_regret=0.000615174 mean_ratio=1.02015
+after_holdout samples=64 mse=0.00356294 top1=30 top3=43 verified_best=51 mean_regret=0.00105842 mean_ratio=1.03675
+catalogue=23 labelled_roundtrips=5152 sgd_steps=96000 checkpoint_replay=PASS seconds=1.25446
