@@ -1,0 +1,26 @@
+name: DMIVC profile conformance
+on:
+  pull_request:
+    paths:
+      - 'reference/dmivc_profile/**'
+      - 'docs/adr/0039-dmivc-omega3-consolidation.md'
+      - '.github/workflows/dmivc-profile.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'reference/dmivc_profile/**'
+      - '.github/workflows/dmivc-profile.yml'
+permissions:
+  contents: read
+jobs:
+  structural-and-scalar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Run structural and scalar oracle tests (native fixture not bundled)
+        working-directory: reference/dmivc_profile
+        run: python -m unittest -v test_profile
