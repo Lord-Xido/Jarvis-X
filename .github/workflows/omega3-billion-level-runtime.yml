@@ -1,0 +1,20 @@
+name: Omega3 billion-level runtime
+on:
+  pull_request:
+    paths:
+      - 'cpp_runtime/omega3_billion_level_runtime/**'
+      - '.github/workflows/omega3-billion-level-runtime.yml'
+  push:
+    paths:
+      - 'cpp_runtime/omega3_billion_level_runtime/**'
+      - '.github/workflows/omega3-billion-level-runtime.yml'
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build and replay
+        run: bash cpp_runtime/omega3_billion_level_runtime/verify.sh
