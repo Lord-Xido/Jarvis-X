@@ -1,0 +1,43 @@
+Local rebuild and execution, 2026-12-14
+Compiler flags: -std=c++17 -O2 -Wall -Wextra
+Cognitive self-test:
+episodes=24
+verified_candidate_paths=48
+verified_moves=504
+selected_vm_instructions=1608
+selected_planner_expansions=528
+Astar_selected=24
+Dijkstra_selected=0
+final_prediction_Dijkstra=422
+final_prediction_Astar=24
+detour_steps=4
+stationary_steps=0
+policy_and_rollback_tests=6/6
+encoded_snapshot_single_bit_faults=3348
+final_fixed_point=PASS
+status=PASS
+seconds=0.448454
+
+CLI task 92821 0 511:
+steps=21 expansions=22 planner=A*
+
+VM self-test:
+address_round_trips=1000000
+codec_cases=1025
+codec_input_bytes=524800
+reference_faults_rejected=308
+transaction_rollback=PASS
+gas_rollback=PASS
+unsupported_shortcut_rejected=PASS
+finite_equivalence_cases=256
+explicit_kernel_iterations=126857
+virtual_iterations=10^6000000000000
+T_mod_1000000007=381320024
+R0=123 R1=456 R2=245081196
+spatial_demo_R4=126
+status=PASS
+seconds=0.0249935
+
+SHA-256:
+132a3221d01544b4996f7249fe97dc34a716d44e9f663bb6145df44cbb8d8775  dmc_omega3.cpp
+5f39536b5bf831770e46db242c7eb1d92226d7b12ccfbc7cdc390b1412a82aa1  jx_omega3_vm.cpp
