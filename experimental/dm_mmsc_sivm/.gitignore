@@ -1,0 +1,11 @@
+/vm
+/replay/
+/demo/*.ppm
+/demo/*.raw
+/demo/*.wav
+/demo/*.3d
+/demo/input.txt
+/demo/result.json
+/demo/kernel_tests
+/demo/kernel_tests.cpp
+/__pycache__/

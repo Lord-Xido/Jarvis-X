@@ -1,0 +1,30 @@
+{
+  "seed": 20261215,
+  "steps": 16,
+  "commits": 14,
+  "rejected": 2,
+  "workers": 4,
+  "voxel_evaluations_per_path": 524288,
+  "input_sha256": "42e95463cf4463d7f45df7151f97f717c5118eb6040f11504193a3c3179956c9",
+  "state_sha256": "71d805b5ba2eb7d4f938bb9a3f17d91d9b74ea425c134b0a6f5f7d7403ba033d",
+  "feedback_sha256": "0ba3be39b8bbb2b6e08210ac200ee7de860947578d7842ae6551173f59277f12",
+  "weights_changed": true,
+  "tile_origin": [
+    67578,
+    28287
+  ],
+  "encoded_state_bytes": 131652,
+  "vm_executable_bytes": 106160,
+  "wall_seconds_4_workers": 0.3651812120000386,
+  "wall_seconds_1_worker": 0.43711190199996963,
+  "replay_exact": true,
+  "feedback_chain_verified": true,
+  "generated_cpp_compile_tests": "16/16",
+  "local_http_concurrent_jobs": 2,
+  "http_replay_exact": true,
+  "modality_perturbation_tests": "3/3 distinct states and media",
+  "http_invalid_rgb": "400",
+  "sampled_pixels_per_path": 2277376,
+  "gif_frames": 16,
+  "gif_duration_seconds": 10.4
+}
