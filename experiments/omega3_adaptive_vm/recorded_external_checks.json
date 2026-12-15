@@ -1,0 +1,13 @@
+{
+  "png_resume": "PASS",
+  "numpy_exact_cases": 8192,
+  "numpy_median_ns_per_page": 672.6169128417969,
+  "numpy_trials_ns_per_page": [
+    687.9358520507812,
+    654.6179809570312,
+    672.6169128417969,
+    642.8183135986328,
+    685.1128387451172
+  ],
+  "numpy_checksum_per_batch": 12590049
+}

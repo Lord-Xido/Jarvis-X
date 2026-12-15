@@ -1,0 +1,9 @@
+/engine
+/results.txt
+/kernels.csv
+/trace.csv
+/cases.bin
+/reference.bin
+/*.rgbdata
+/*_state.png
+/__pycache__/
