@@ -1,0 +1,54 @@
+{
+  "status": "PASS",
+  "axis": 1000000000000,
+  "logical_bytes": "1000000000000000000000000000000000000",
+  "iterations_folded": "1000000000000000000000000000000000000",
+  "exponent_bits": 120,
+  "forward": [
+    [
+      63689871361,
+      686249721856,
+      63689871360
+    ],
+    [
+      749939593216,
+      877319335937,
+      749939593216
+    ],
+    [
+      813629464576,
+      563569057792,
+      813629464577
+    ]
+  ],
+  "inverse": [
+    [
+      813629464577,
+      436430942208,
+      813629464576
+    ],
+    [
+      250060406784,
+      877319335937,
+      250060406784
+    ],
+    [
+      63689871360,
+      313750278144,
+      63689871361
+    ]
+  ],
+  "exhaustive_small_grid": 512,
+  "full_modulus_random_checks": 10000,
+  "active_voxels": 4096,
+  "input_words": 516,
+  "multiplexed_words": 4096,
+  "serialized_bytes": 94220,
+  "productive_residual_bits": 0,
+  "inward_residual_bits": 0,
+  "faults_detected": 256,
+  "malformed_rejected": 3,
+  "input_sha256": "749da5cbddd7df900ef341ccfdd90b74ff07a19151582544c5fbe5c8e0692393",
+  "restored_sha256": "749da5cbddd7df900ef341ccfdd90b74ff07a19151582544c5fbe5c8e0692393",
+  "runtime_seconds": 20.073517
+}
