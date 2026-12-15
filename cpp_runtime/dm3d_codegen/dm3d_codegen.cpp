@@ -35,6 +35,37 @@
 #include <sstream>
 #include <string>
 #include <vector>
+#include <cerrno>
+#ifdef _WIN32
+#include <process.h>
+#else
+#include <spawn.h>
+#include <sys/wait.h>
+extern char** environ;
+#endif
+
+// Invoke the compiler and generated artifact without a shell or pipeline.
+static int run_process(const std::vector<std::string>& args) {
+    if (args.empty()) return -1;
+#ifdef _WIN32
+    std::vector<const char*> argv;
+    for (const auto& a : args) argv.push_back(a.c_str());
+    argv.push_back(nullptr);
+    const auto rc = _spawnvp(_P_WAIT, argv[0], argv.data());
+    return rc == 0 ? 0 : 1;
+#else
+    std::vector<char*> argv;
+    for (const auto& a : args) argv.push_back(const_cast<char*>(a.c_str()));
+    argv.push_back(nullptr);
+    pid_t pid{};
+    if (posix_spawnp(&pid, argv[0], nullptr, nullptr, argv.data(), environ) != 0)
+        return -1;
+    int status = 0;
+    pid_t result;
+    do { result = waitpid(pid, &status, 0); } while (result < 0 && errno == EINTR);
+    return result == pid && WIFEXITED(status) ? WEXITSTATUS(status) : -1;
+#endif
+}
 
 namespace fs = std::filesystem;
 using Clock = std::chrono::steady_clock;
@@ -206,8 +237,13 @@ struct Eval {
 
 static double max_error(const Volume& a, const Volume& b) {
     double e=0.0;
-    for (size_t i=0;i<a.v.size();++i)
-        e = std::max(e, static_cast<double>(std::abs(a.v[i]-b.v[i])));
+    if (a.N != b.N || a.v.size() != b.v.size())
+        return std::numeric_limits<double>::infinity();
+    for (size_t i=0;i<a.v.size();++i) {
+        if (!std::isfinite(a.v[i]) || !std::isfinite(b.v[i]))
+            return std::numeric_limits<double>::infinity();
+        e = std::max(e, std::abs(double(a.v[i])-double(b.v[i])));
+    }
     return e;
 }
 
@@ -220,21 +256,28 @@ static Eval evaluate(const Gene3D& g, const Volume& input, const Volume& ref, in
     run_candidate(input,out,e.spec);
     e.max_error=max_error(out,ref);
     if (e.max_error > TOL || !std::isfinite(e.max_error)) {
-        e.fitness = -1e200;
+        e.fitness = -std::numeric_limits<double>::infinity();
         return e;
     }
 
-    double best=std::numeric_limits<double>::infinity();
+    std::vector<double> samples;
     for (int r=0;r<repeats;++r) {
         auto t0=Clock::now();
         run_candidate(input,out,e.spec);
         auto t1=Clock::now();
         const double sec=std::chrono::duration<double>(t1-t0).count();
-        best=std::min(best,sec);
+        if (sec > 0 && std::isfinite(sec)) samples.push_back(sec);
     }
-
+    if (samples.size() != static_cast<size_t>(repeats) || samples.empty()) {
+        e.fitness = -std::numeric_limits<double>::infinity();
+        return e;
+    }
+    std::sort(samples.begin(), samples.end());
+    const size_t mid = samples.size()/2;
+    const double median = samples.size()%2 ? samples[mid] :
+        (samples[mid-1]+samples[mid])*0.5;
     const double vox=static_cast<double>(input.v.size());
-    e.mvox_s = vox/best/1e6;
+    e.mvox_s = vox/median/1e6;
     const double complexity =
         1.0 + 0.00002*e.spec.tileX*e.spec.tileY*e.spec.tileZ +
         0.002*e.spec.unrollX;
@@ -282,6 +325,7 @@ static std::string emit_cpp(const Eval& best) {
 #include <cstddef>
 #include <cstdint>
 #include <cstdlib>
+#include <fstream>
 #include <iomanip>
 #include <iostream>
 #include <vector>
@@ -351,7 +395,17 @@ int main(int argc,char** argv){
     }
     kernel(a,b);
     double checksum=0.0;
-    for(float q:b.v) checksum+=q;
+    for(float q:b.v) {
+        if (!std::isfinite(q)) return 4;
+        checksum+=q;
+    }
+    if (argc > 2) {
+        std::ofstream tensor(argv[2], std::ios::binary | std::ios::trunc);
+        tensor.write(reinterpret_cast<const char*>(b.v.data()),
+                     static_cast<std::streamsize>(b.v.size()*sizeof(float)));
+        tensor.close();
+        if (!tensor) return 5;
+    }
     std::cout<<std::setprecision(12)<<"N="<<N<<" checksum="<<checksum<<"\n";
     std::cout<<"spec tile="<<TILE_X<<"x"<<TILE_Y<<"x"<<TILE_Z<<" unrollX="<<UNROLL_X<<" order="<<ORDER<<"\n";
     return 0;
@@ -361,6 +415,17 @@ int main(int argc,char** argv){
 }
 
 int main(int argc,char** argv) {
+    if (argc == 2 && std::string(argv[1]) == "--self-test") {
+        Volume a(2), b(2);
+        if (max_error(a,b) != 0.0) return 10;
+        b.v[0] = std::numeric_limits<float>::quiet_NaN();
+        if (std::isfinite(max_error(a,b))) return 11;
+        b.v[0] = std::numeric_limits<float>::infinity();
+        if (std::isfinite(max_error(a,b))) return 12;
+        if (std::isfinite(max_error(a,Volume(3)))) return 13;
+        std::cout << "Finite tensor verification self-test PASS\n";
+        return 0;
+    }
     const int generations = argc>1 ? std::clamp(std::atoi(argv[1]),1,50) : 8;
     const int population  = argc>2 ? std::clamp(std::atoi(argv[2]),4,128) : 12;
     const int N           = argc>3 ? std::clamp(std::atoi(argv[3]),16,256) : 48;
@@ -387,6 +452,12 @@ int main(int argc,char** argv) {
         std::vector<Eval> evals;
         evals.reserve(pop.size());
         for(const auto& g:pop) evals.push_back(evaluate(g,input,ref));
+        evals.erase(std::remove_if(evals.begin(), evals.end(),
+            [](const Eval& e){ return !std::isfinite(e.fitness) || e.max_error > TOL; }), evals.end());
+        if (evals.empty()) {
+            std::cerr << "No verified candidates; refusing to emit\n";
+            return 4;
+        }
         std::sort(evals.begin(),evals.end(),[](const Eval&a,const Eval&b){return a.fitness>b.fitness;});
         if(evals.front().fitness>globalBest.fitness) globalBest=evals.front();
 
@@ -401,7 +472,7 @@ int main(int argc,char** argv) {
         std::vector<Gene3D> next;
         next.reserve(population);
         next.push_back(elite.gene);
-        if(population>1) next.push_back(evals[std::min<size_t>(1,evals.size()-1)].gene);
+        if(population>1 && evals.size()>1) next.push_back(evals[1].gene);
         while(static_cast<int>(next.size())<population){
             const Eval& parent=evals[static_cast<size_t>(next.size()) % std::min<size_t>(4,evals.size())];
             next.push_back(inward_fold_gene(parent.gene,elite.gene,rng,contract));
@@ -409,10 +480,18 @@ int main(int argc,char** argv) {
         pop=std::move(next);
     }
 
+    if (outPath.extension() != ".cpp") {
+        std::cerr << "Output path must end in .cpp\n";
+        return 5;
+    }
     fs::create_directories(outPath.parent_path().empty()?fs::path("."):outPath.parent_path());
     std::ofstream out(outPath);
     out << emit_cpp(globalBest);
     out.close();
+    if (!out) {
+        std::cerr << "Source emission failed\n";
+        return 5;
+    }
 
     std::cout << "\nBEST\n"
               << "g=("<<globalBest.gene.x<<","<<globalBest.gene.y<<","<<globalBest.gene.z<<")\n"
@@ -421,37 +500,53 @@ int main(int argc,char** argv) {
               << std::scientific<<globalBest.max_error<<"\n"
               << "emitted: "<<outPath.string()<<"\n";
 
-    fs::path binPath = outPath;
+    fs::path binPath = fs::absolute(outPath);
+#ifdef _WIN32
+    binPath.replace_extension(".exe");
+#else
     binPath.replace_extension("");
-    const fs::path runLog = outPath.parent_path() / "generated_kernel_run.log";
+#endif
+    fs::path tensorPath = fs::absolute(outPath);
+    tensorPath += ".tensor.bin";
 
-    std::ostringstream compileCmd;
-    compileCmd << "g++ -O3 -std=c++17 \"" << outPath.string()
-               << "\" -o \"" << binPath.string() << "\"";
-
-    std::cout << "\n[CLOSE-LOOP] compile generated kernel\n"
-              << compileCmd.str() << "\n";
-    const int compileRc = std::system(compileCmd.str().c_str());
+    std::cout << "\n[CLOSE-LOOP] compile generated kernel\n";
+    const int compileRc = run_process({"g++", "-O3", "-std=c++17",
+        fs::absolute(outPath).string(), "-o", binPath.string()});
     if (compileRc != 0) {
         std::cerr << "[CLOSE-LOOP] compile FAILED rc=" << compileRc << "\n";
         return 2;
     }
 
     const int runN = std::max(64, N);
-    std::ostringstream runCmd;
-    runCmd << "\"" << binPath.string() << "\" " << runN
-           << " | tee \"" << runLog.string() << "\"";
-
+    // Remove stale tensor evidence before running the new artifact.
+    std::error_code ec;
+    fs::remove(tensorPath, ec);
+    if (ec) return 5;
     std::cout << "[CLOSE-LOOP] execute emitted artifact at N=" << runN << "\n";
-    const int runRc = std::system(runCmd.str().c_str());
+    const int runRc = run_process({binPath.string(), std::to_string(runN), tensorPath.string()});
     if (runRc != 0) {
         std::cerr << "[CLOSE-LOOP] generated kernel FAILED rc=" << runRc << "\n";
         return 3;
     }
+    const Volume expected = reference(make_input(runN));
+    Volume actual(runN);
+    std::ifstream tensor(tensorPath, std::ios::binary);
+    tensor.read(reinterpret_cast<char*>(actual.v.data()),
+                static_cast<std::streamsize>(actual.v.size()*sizeof(float)));
+    if (!tensor || tensor.peek() != std::char_traits<char>::eof()) {
+        std::cerr << "[CLOSE-LOOP] missing, truncated or oversized tensor\n";
+        return 6;
+    }
+    const double error = max_error(expected, actual);
+    if (!std::isfinite(error) || error > TOL) {
+        std::cerr << "[CLOSE-LOOP] tensor verification failed: " << error << "\n";
+        return 6;
+    }
 
     std::cout << "[CLOSE-LOOP] PASS\n"
               << "generated binary: " << binPath.string() << "\n"
-              << "run log: " << runLog.string() << "\n"
-              << "pipeline: genome -> decode -> execute -> verify -> benchmark -> select -> fold/mutate -> emit -> compile -> execute\n";
+              << "verified tensor: " << tensorPath.string() << "\n"
+              << "max error: " << error << "\n"
+              << "pipeline: genome -> decode -> execute -> verify -> benchmark -> select -> fold/mutate -> emit -> compile -> execute -> verify tensor\n";
     return 0;
 }
