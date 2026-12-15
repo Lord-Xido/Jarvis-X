@@ -1,0 +1,7 @@
+production
+production_cuda
+upgrade
+shard
+*.o
+*.sqlite*
+__pycache__

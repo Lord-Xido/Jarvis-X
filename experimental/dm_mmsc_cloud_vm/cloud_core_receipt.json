@@ -1,0 +1,23 @@
+{
+  "integrated_sparse_epochs": 8,
+  "serial_parallel_exact": true,
+  "independent_media_digests": 8,
+  "last_state": {
+    "version": "8",
+    "state_sha256": "d2d3595969e4d1d3db914c315e6c7c43e02ee209f491c64a1b4ef67d297c32d4",
+    "media_sha256": "737a83675d97901e00d8b5a8c6756b71911a166845c285f2cf5c68d094cb9139",
+    "deviations": "1123",
+    "idempotent_replay": "0",
+    "x": "24746",
+    "y": "24746"
+  },
+  "historical_retry": true,
+  "id_conflict": true,
+  "stale_version": true,
+  "fault_rollback": true,
+  "process_crash_rollback": true,
+  "concurrent_retry_single_commit": true,
+  "wrong_key_rejected": true,
+  "journal_tamper_rejected": true,
+  "cuda": "not tested"
+}

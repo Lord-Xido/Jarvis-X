@@ -1,0 +1,81 @@
+{
+  "status": "locally tested research upgrade; 40/40 not certified",
+  "core": {
+    "epochs": "24 commits=21 rejected=3",
+    "invalid_programs_rejected": "160",
+    "state_bytes": "131728",
+    "program_bytes": "160",
+    "state_sha256": "1f49b455bb84692362358d91de1cbd6d35c16d33f939aa436ed07c2bb00e14e2",
+    "serial_parallel_replay": "PASS",
+    "input_perturbation": "PASS",
+    "sparse_roundtrip_and_reference": "PASS",
+    "sparse_deviations": "553",
+    "sparse_domain": "1000000000000000000"
+  },
+  "fault_campaign": {
+    "authenticated_record_faults_rejected": "1000000",
+    "seconds": "0.528947"
+  },
+  "scale": {
+    "axis": "512",
+    "voxels": "134217728",
+    "serial_ms": "442.906",
+    "parallel_ms": "280.294",
+    "parallel_voxels_s": "4.78847e+08",
+    "serial_parallel_equal": "PASS",
+    "independent_samples": "100000"
+  },
+  "render": {
+    "frame_pixels": "33177600",
+    "frame_bytes": "132710400",
+    "serial_ms": "816.543",
+    "parallel_ms": "398.936",
+    "frames_per_second_equivalent": "2.50667",
+    "rgba_sha256": "ea67ddbf9424f12b961a114773b64670dd28b0b2f83d51b46537f57eb0bd60ce",
+    "8k_replay": "PASS"
+  },
+  "persistence": {
+    "crash_before_rename": "PASS",
+    "restart": "PASS",
+    "concurrent_writers": 2,
+    "concurrent_serial_replay": "PASS",
+    "wrong_key": "REJECTED",
+    "tamper_and_truncation": "REJECTED",
+    "committed_version": 11,
+    "state_sha256": "7502036897beaefc4d8237712fed1ccba9f3dfaeb53e86f4ae3014ee23c1ca05"
+  },
+  "gateway": {
+    "unauthenticated": "401",
+    "malformed": "400",
+    "valid_jobs": 2,
+    "media_digest_independently_verified": "PASS",
+    "persistent_version": 4,
+    "bind": "127.0.0.1"
+  },
+  "ubsan_core": {
+    "epochs": "24 commits=21 rejected=3",
+    "invalid_programs_rejected": "160",
+    "state_bytes": "131728",
+    "program_bytes": "160",
+    "state_sha256": "1f49b455bb84692362358d91de1cbd6d35c16d33f939aa436ed07c2bb00e14e2",
+    "serial_parallel_replay": "PASS",
+    "input_perturbation": "PASS",
+    "sparse_roundtrip_and_reference": "PASS",
+    "sparse_deviations": "553",
+    "sparse_domain": "1000000000000000000"
+  },
+  "ubsan_render": {
+    "frame_pixels": "33177600",
+    "frame_bytes": "132710400",
+    "serial_ms": "1206.64",
+    "parallel_ms": "549.011",
+    "frames_per_second_equivalent": "1.82146",
+    "rgba_sha256": "ea67ddbf9424f12b961a114773b64670dd28b0b2f83d51b46537f57eb0bd60ce",
+    "8k_replay": "PASS"
+  },
+  "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+  "compiler": "g++ 14.2.0",
+  "build": "-std=c++17 -O3 -pthread -lcrypto",
+  "cpu_quota": "400000 100000",
+  "memory_quota_bytes": "4294967296"
+}

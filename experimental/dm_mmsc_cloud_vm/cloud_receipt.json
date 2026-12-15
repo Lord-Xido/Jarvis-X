@@ -1,0 +1,36 @@
+{
+  "tls_workers": 8,
+  "physical_hosts": 1,
+  "tls_certificate_validation": true,
+  "untrusted_ca_rejected": true,
+  "bad_token_rejected": true,
+  "cpu_reference_exact_epochs": 3,
+  "independent_media_digests": 3,
+  "worker_failure_rollback": true,
+  "worker_auto_restart": true,
+  "gateway_auto_restart": true,
+  "idempotent_recovery": true,
+  "final_version": 5,
+  "verified_initial_epochs": [
+    {
+      "version": "1",
+      "state_sha256": "39a6339c6727dce1e65dbe3904e906d0292b03bd29e9477f75a6a53692045111",
+      "deviations": "17",
+      "media_sha256": "80fc0965184797693204bf0c932cf019c2521c64b96ad7556aa3c6cca6e8a47a"
+    },
+    {
+      "version": "2",
+      "state_sha256": "fd1d0dd2c315e7bd5628092136cc3603834198eab2ad21e63f96455f38c7d4b7",
+      "deviations": "51",
+      "media_sha256": "46c29be7e8ecbcc73ca07f12e62bff3ec7de71bb2c36733dbbfce24430daf80a"
+    },
+    {
+      "version": "3",
+      "state_sha256": "cfa944aeeee4724cd08753e643bf6719c5ee134473aa7db479b366218bf91429",
+      "deviations": "113",
+      "media_sha256": "ec65514fb0c4f4c3edca07432ba53616e05faf0b08c14f221be6fcbb1f62842d"
+    }
+  ],
+  "docker_executed": false,
+  "compose_configuration_generated_and_structure_checked": true
+}
