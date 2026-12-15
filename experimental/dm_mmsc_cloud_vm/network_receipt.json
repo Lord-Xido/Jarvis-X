@@ -1,0 +1,9 @@
+{
+  "loopback_worker_processes": 8,
+  "remote_epochs": 3,
+  "cpu_reference_exact": true,
+  "worker_failure_rollback": true,
+  "last_digest": "045ee9ae66ae742c792d5c1ffb36df6f0457223dc4da080bbbbcd22aac3c873e",
+  "physical_hosts": 1,
+  "TLS_tested": false
+}

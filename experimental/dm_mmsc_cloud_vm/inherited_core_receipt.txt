@@ -1,0 +1,10 @@
+epochs=24 commits=21 rejected=3
+invalid_programs_rejected=160
+state_bytes=131728
+program_bytes=160
+state_sha256=1f49b455bb84692362358d91de1cbd6d35c16d33f939aa436ed07c2bb00e14e2
+serial_parallel_replay=PASS
+input_perturbation=PASS
+sparse_roundtrip_and_reference=PASS
+sparse_deviations=553
+sparse_domain=1000000000000000000

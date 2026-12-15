@@ -1,0 +1,9 @@
+{
+  "tenant_namespaces": 2,
+  "auth_rejected": true,
+  "invalid_input_rejected": true,
+  "tenant_isolation": true,
+  "idempotency": true,
+  "conflict": true,
+  "TLS_tested": false
+}
