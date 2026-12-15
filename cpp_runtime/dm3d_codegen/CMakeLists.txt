@@ -11,3 +11,16 @@ if(MSVC)
 else()
   target_compile_options(dm3d_codegen PRIVATE -O3 -Wall -Wextra -Wpedantic)
 endif()
+
+include(CTest)
+if(BUILD_TESTING)
+  add_test(NAME dm3d_finite_tensor_validation
+    COMMAND dm3d_codegen --self-test)
+  find_program(DM3D_GXX g++)
+  if(DM3D_GXX)
+    add_test(NAME dm3d_generated_tensor_smoke
+      COMMAND dm3d_codegen 1 4 16
+        "${CMAKE_CURRENT_BINARY_DIR}/smoke output/best_kernel.cpp")
+    set_tests_properties(dm3d_generated_tensor_smoke PROPERTIES TIMEOUT 120)
+  endif()
+endif()
