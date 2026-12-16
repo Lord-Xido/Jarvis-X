@@ -51,7 +51,10 @@ def encode6(points: object, period: float = 1000.0) -> np.ndarray:
     """Locally isometric product-of-circles embedding T³ into R⁶."""
     p = _period(period)
     theta = (TAU / p) * fold(points, p)
-    return ((p / TAU) * np.stack((np.cos(theta), np.sin(theta)), axis=-1)).reshape(-1, 6)
+    return cast(
+        np.ndarray,
+        ((p / TAU) * np.stack((np.cos(theta), np.sin(theta)), axis=-1)).reshape(-1, 6),
+    )
 
 
 def decode6(latent: object, period: float = 1000.0) -> np.ndarray:
@@ -63,7 +66,10 @@ def decode6(latent: object, period: float = 1000.0) -> np.ndarray:
     pairs = z.reshape(-1, 3, 2)
     if np.any(np.hypot(pairs[..., 0], pairs[..., 1]) == 0.0):
         raise ValueError("zero-length circle coordinate")
-    return np.remainder((p / TAU) * np.arctan2(pairs[..., 1], pairs[..., 0]), p)
+    return cast(
+        np.ndarray,
+        np.remainder((p / TAU) * np.arctan2(pairs[..., 1], pairs[..., 0]), p),
+    )
 
 
 def toroidal_contraction(
