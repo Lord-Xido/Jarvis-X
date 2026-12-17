@@ -1,0 +1,23 @@
+name: Mobile ANN swarm C++ reference
+on:
+  pull_request:
+    paths:
+      - 'cpp_runtime/mobile_ann_swarm/**'
+      - '.github/workflows/mobile-ann-swarm.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  native-replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: sudo apt-get update && sudo apt-get install -y cmake g++ zlib1g-dev libssl-dev
+      - run: python -m pip install numpy==2.2.6
+      - run: cmake -S cpp_runtime/mobile_ann_swarm -B /tmp/jx-mobile-ann -DCMAKE_BUILD_TYPE=Release
+      - run: cmake --build /tmp/jx-mobile-ann --parallel 2
+      - run: ctest --test-dir /tmp/jx-mobile-ann --output-on-failure
