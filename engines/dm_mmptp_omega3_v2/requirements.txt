@@ -1,0 +1,5 @@
+pypdf==5.9.0
+numpy
+Pillow
+reportlab
+cryptography

@@ -1,0 +1,26 @@
+{
+  "iterations": 1000,
+  "byte_exact": 1000,
+  "modalities": 7,
+  "raw_bytes": 11570,
+  "best_linear_zlib_bytes": 1160,
+  "baseline_pdf_bytes": 15977,
+  "baseline_encoded_bytes": 11595,
+  "best_pdf_bytes": 5543,
+  "best_encoded_bytes": 1163,
+  "best_config": [
+    2,
+    [
+      2,
+      1,
+      0
+    ],
+    0,
+    5
+  ],
+  "best_iteration": 215,
+  "elapsed_seconds": 2.336,
+  "negative_tests_rejected": 6,
+  "http_loopback": "200 OK; digest, signature and exact bytes verified",
+  "raw_sha256": "61527ce7ce929016f1522992b32ac308d2c904c4be569421f7f546c2a775d8b3"
+}
