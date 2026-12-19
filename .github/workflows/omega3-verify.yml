@@ -1,0 +1,31 @@
+name: Omega3 bounded verification
+on:
+  pull_request:
+    paths:
+      - 'experimental/jarvis_omega3_unified/**'
+      - '.github/workflows/omega3-verify.yml'
+  push:
+    branches:
+      - 'feature/jarvis-omega3-unified-v1'
+    paths:
+      - 'experimental/jarvis_omega3_unified/**'
+      - '.github/workflows/omega3-verify.yml'
+jobs:
+  compile-and-verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile C++17 with warnings
+        run: g++ -std=c++17 -O2 -Wall -Wextra -Werror -pedantic experimental/jarvis_omega3_unified/omega3.cpp -o omega3
+      - name: Execute deterministic verification
+        run: ./omega3 | tee omega3.log && grep -q 'PASS:' omega3.log
+      - name: Validate PPM dimensions and payload
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          b=Path('omega3.ppm').read_bytes()
+          header=b'P6\n256 144\n255\n'
+          assert b.startswith(header)
+          assert len(b)==len(header)+256*144*3
+          print('PASS: PPM header and payload length')
+          PY
