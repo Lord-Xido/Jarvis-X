@@ -350,6 +350,7 @@ At depth `D`:
 | Backlog consolidation | select canonical implementations and close superseded research branches | Issue #48 |
 | Repository protection | required checks, secret scanning and private vulnerability reporting | Issue #49 |
 | Public profile | account-level profile README and pinned-project cleanup | Issue #50 |
+| [360D catechistic ANN](experimental/catechism360/) | replay a 1,000-policy search over 60 simulated learners and run the 6D tutor | Experimental · [#579](https://github.com/Lord-Xido/Jarvis-X/issues/579) |
 | Typed-state migration | migrate representative VM/sparse/C++ paths to ADR-016/017 stage receipts | Issue #260 / follow-up integration |
 | Browser engines | bounded interactive 3D visual-computing demonstrations | Separate repository |
 

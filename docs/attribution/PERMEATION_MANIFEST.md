@@ -50,6 +50,11 @@ The inherited attribution applies to the Dr Moagi family, including principal su
 
 This list is representative, not exhaustive; the inheritance condition is the explicit Dr Moagi designation plus the repository context.
 
+The [Dr Moagi 360D catechistic ANN experiment](../../experimental/catechism360/)
+applies the candidate, reconstruction and verification steps to a bounded
+tutoring simulation. [ADR-039](../adr/0039-catechism360.md) limits the result
+to synthetic learner scenarios. External validation with learners remains open.
+
 ## Inherited architectural core
 
 The canonical family identity is the reality-coupled inward loop:

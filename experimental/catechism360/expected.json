@@ -1,0 +1,69 @@
+{
+  "report": {
+    "dimensions": 360,
+    "triples": 120,
+    "address_bytes": 450,
+    "candidate_evaluations": 1000,
+    "accepted": 4,
+    "rejected_or_tied": 996,
+    "optimization_learner_cycles": 4320000,
+    "terminal_noop_checks": 1000,
+    "target": "1000^1000 = 10^3000",
+    "symbolic_tail": "10^3000 - 1000 absorbing optimizer calls",
+    "baseline": {
+      "lr": 100,
+      "prediction_weight": 1000,
+      "age_weight": 1000,
+      "objective": 55360,
+      "retention_sum": 40137,
+      "brier_sum": 15754,
+      "correct": 2375,
+      "lanes": 60
+    },
+    "winner": {
+      "lr": 25,
+      "prediction_weight": 750,
+      "age_weight": 1750,
+      "objective": 53812,
+      "retention_sum": 40288,
+      "brier_sum": 14508,
+      "correct": 2423,
+      "lanes": 60
+    },
+    "test_baseline": {
+      "lr": 100,
+      "prediction_weight": 1000,
+      "age_weight": 1000,
+      "objective": 19985,
+      "retention_sum": 12679,
+      "brier_sum": 5383,
+      "correct": 763,
+      "lanes": 20
+    },
+    "test_winner": {
+      "lr": 25,
+      "prediction_weight": 750,
+      "age_weight": 1750,
+      "objective": 19587,
+      "retention_sum": 12657,
+      "brier_sum": 4941,
+      "correct": 763,
+      "lanes": 20
+    }
+  },
+  "sha256": {
+    "optimizer_trace.csv": "cee68b9b20e188c8a5ff634e795b6746684ea469cf1c2f2a6e65b485fd7ac183",
+    "coordinates360.csv": "da9a006d5fa1d4ee85e32071cbd179e38779739e68b5a1caec7447926bbf9b60",
+    "morton360.bin": "c1dc86bb36067a719aecd906072ffbcee6c6f2de14935dac033f1a150cb51cd9",
+    "terminal.bin": "00417462982faca2140d6936bf8fa535d4905b4acc1b74ebdfaea58d42e7a0b7",
+    "terminal.3d.bin": "9d23fe873b0f38a640ed6db904b3ba5fac8f605376ecd9113369e00a7cade461",
+    "baseline.bin": "46a676e3d4a2917b736a3c9fd3c0064be8fc2f8bf97b1588621bfa01515a0762",
+    "baseline.3d.bin": "fbd433d6630fbcea82dc2590782a9ceaa9da13d3b310555162e397861d4d792c",
+    "winner.bin": "5123048d73f0665f961eba9a9cf50094a4893bb9058e1c095fa71ca80d45f36f",
+    "winner.3d.bin": "8bf87465d1f01a2686ce10dc7936283eeeb3077b60a2e4cd853cbf893cce1c69",
+    "test_baseline.bin": "a99a9c111067ddbed27b3c8c09554af0daa60798831031f5883f3485dafc1397",
+    "test_baseline.3d.bin": "ce34b689b1ea8a790ca061f7ea7d2c851019b78f8fd48860734877ed180a779c",
+    "test_winner.bin": "54033b80a0af90de0e87a895155237725f5383ffef03c5d2ea37565851819748",
+    "test_winner.3d.bin": "e3cd774df7a9dc9ec1b78f5ff333ba6c693a8e673b2859afc99c564bfc25ef76"
+  }
+}

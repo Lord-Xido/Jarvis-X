@@ -1,0 +1,6 @@
+/engine
+/verify_all
+/*.bin
+/*.csv
+/native_report.json
+/independent_report.json
