@@ -11,6 +11,10 @@ This runtime closes a software 3D graphics pipeline around a recurrent 3D ANN. T
 
 `80K-pixel` means exactly **80,000 total logical framebuffer pixels**. It does not mean an `80,000 x N` display and it is distinct from the repository's separate `80,000^3` sparse logical-volume/MP4 runtime.
 
+The distinct [Native Virtual 80K Graphics Engine v1.0](DR_MOAGI_NATIVE_VIRTUAL_80K_GRAPHICS.md)
+defines an 80,000 × 45,000 logical RGBA8 raster with a 1000² tile contract.
+This original 400 × 200 ANN remains unchanged; a backend adapter is future work.
+
 ## State and cycle
 
 ```text
