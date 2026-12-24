@@ -1,0 +1,27 @@
+name: 360D catechistic ANN replay
+
+on:
+  pull_request:
+    paths:
+      - 'experimental/catechism360/**'
+      - '.github/workflows/catechism360.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'experimental/catechism360/**'
+      - '.github/workflows/catechism360.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Build and replay the grid, checkpoints and quiz
+        run: sh experimental/catechism360/run_tests.sh

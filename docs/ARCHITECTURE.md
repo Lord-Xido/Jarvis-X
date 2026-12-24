@@ -373,6 +373,15 @@ A generative/archive runtime must additionally separate renderer, codec and cont
 
 An orthogonal transform backend must additionally prove its normalization/inverse pairing, document its rounding convention, reproduce the deterministic coefficient/spatial error envelope, and fail closed on malformed/non-finite inputs.
 
+### Experimental catechistic tutor
+
+The [360D experiment](../experimental/catechism360/) shares a single 6D learner
+transition between the quiz and simulation. A 60-learner evaluation produces a
+360-coordinate summary. The full checkpoint retains all model weights and
+learner histories. Policy selection uses the optimization cohort alone.
+[ADR-039](adr/0039-catechism360.md) describes the local commit boundary.
+The canonical VM and its ledger have no dependency on this experiment.
+
 ## 7. Decision records
 
 Material architecture changes should add an Architecture Decision Record under `docs/adr/` using:
