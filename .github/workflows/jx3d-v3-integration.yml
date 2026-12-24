@@ -1,0 +1,23 @@
+name: JX3D v3 integration
+on:
+  pull_request:
+    paths:
+      - 'experimental/jx3d_v3_integration/**'
+      - '.github/workflows/jx3d-v3-integration.yml'
+  push:
+    paths:
+      - 'experimental/jx3d_v3_integration/**'
+      - '.github/workflows/jx3d-v3-integration.yml'
+jobs:
+  compile-and-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Dependencies
+        run: sudo apt-get update && sudo apt-get install -y libssl-dev
+      - name: Configure
+        run: cmake -S experimental/jx3d_v3_integration -B build/jx3d_v3
+      - name: Compile
+        run: cmake --build build/jx3d_v3 --parallel 2
+      - name: Test
+        run: ctest --test-dir build/jx3d_v3 --output-on-failure
