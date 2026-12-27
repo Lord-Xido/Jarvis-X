@@ -1,0 +1,40 @@
+name: 3D ROM RAM 1000-cycle cloud verification
+on:
+  push:
+    branches: [experiment/cloud-3d-romram-1000]
+  pull_request:
+    paths:
+      - 'experimental/cloud_3d_romram/**'
+      - '.github/workflows/cloud-3d-romram.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Execute 1000 inward verification cycles
+        run: python experimental/cloud_3d_romram/verify.py --iterations 1000 --out artifacts/3d-romram
+      - name: Assert telemetry and reversibility
+        run: |
+          python - <<'PY'
+          import csv,json,pathlib
+          d=pathlib.Path('artifacts/3d-romram')
+          s=json.loads((d/'summary.json').read_text())
+          rows=list(csv.DictReader((d/'iterations.csv').open()))
+          assert len(rows)==1000
+          assert s['iterations']==1000 and s['address_checks']==1000000
+          assert s['commits']+s['rollbacks']==1000
+          assert s['verification']=='PASS'
+          assert all(r['roundtrip']=='1' and r['address_checks']=='1000' for r in rows)
+          print('Cloud verification assertions PASS')
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cloud-3d-romram-1000
+          path: artifacts/3d-romram/
