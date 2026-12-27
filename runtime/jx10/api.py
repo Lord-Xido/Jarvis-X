@@ -1,12 +1,16 @@
 import os, json, subprocess, tempfile, threading, time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 PORT=int(os.environ.get("PORT","10000"))
-state={"status":"starting","version":"v10.0","verification":"pending"}
+state={"status":"starting","version":"v10.1","verification":"pending","virtual_container":"pending"}
 lock=threading.Lock()
 def compute():
     with lock:
         state["status"]="running"
         try:
+            vm=subprocess.run(["/opt/jxvm"],capture_output=True,text=True,timeout=10)
+            if vm.returncode!=0 or "virtual_container=PASS" not in vm.stdout:
+                raise RuntimeError("virtual container self-test failed: "+vm.stderr[-300:])
+            state["virtual_container"]="PASS"
             with tempfile.TemporaryDirectory(prefix="jx10-") as d:
                 result=subprocess.run(["/opt/jx10"],cwd=d,stdout=subprocess.PIPE,stderr=subprocess.PIPE,text=True,timeout=180)
                 if result.returncode!=0 or "reverse=PASS" not in result.stdout:
@@ -21,7 +25,7 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         if self.path=="/healthz":
             code=200 if state["status"]=="ready" else 503
-            body={"status":state["status"],"verification":state["verification"]}
+            body={"status":state["status"],"verification":state["verification"],"virtual_container":state["virtual_container"]}
         elif self.path in ("/","/v1/status"):
             code=200;body=dict(state)
         else:
