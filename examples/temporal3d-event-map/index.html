@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Temporal3D · Event explorer</title>
+<style>
+*{box-sizing:border-box}body{background:#08151e;color:#eff6f7;font:16px/1.5 system-ui;margin:3% auto;padding:0 4%;max-width:1250px}
+header,article,footer{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px}
+small,h2{font:600 12px monospace;letter-spacing:.1em;color:#91acbc}h1{font-size:clamp(26px,4vw,46px);letter-spacing:-.05em;margin:5px 0}
+main{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:18px 0}
+section,article{border:1px solid #274354;border-radius:15px;padding:18px;background:#0d202c;min-width:0}
+section{--ink:#58e5d2}section+section{--ink:#ffb567}h2{color:var(--ink);margin:0}
+canvas{width:100%;aspect-ratio:1.55;display:block;touch-action:none;cursor:grab}
+label{display:flex;gap:10px;color:var(--ink);align-items:center;font:16px monospace}
+input,button{color:inherit;background:#132f40;border:1px solid #345567;border-radius:6px;padding:8px;font:14px monospace;min-width:0}
+input[type=range]{flex:1;accent-color:var(--ink)}button{cursor:pointer}button:hover{border-color:white}
+b,output{display:block;font:16px/1.7 monospace;overflow-wrap:anywhere}output{color:#63e6c5}
+p,footer{color:#acc3cf;font-size:14px}footer{margin-top:14px}details{margin:20px 0;color:#acc3cf}summary{cursor:pointer}
+@media(max-width:700px){main{grid-template-columns:1fr}canvas{max-height:230px}section{padding:12px}}
+</style>
+<header><div><small>JARVIS-X Ω³ &nbsp; / &nbsp; TEMPORAL3D</small><h1>One event, two cubes</h1></div>
+<button id="reset">Reset view</button></header>
+<p>Drag either cube to orbit both. The three coloured segments locate one point along successive axes. Grid lines mark tenths of each axis.</p>
+<main><section><h2>01 &nbsp; SPATIAL CELL</h2><canvas aria-label="Spatial XYZ cube"></canvas><div></div><b id="space"></b></section>
+<section><h2>02 &nbsp; TIME WITHIN ONE CLOCK PERIOD</h2><canvas aria-label="Temporal UVW cube"></canvas><div></div><b id="time"></b></section></main>
+<article>
+<div><small>DECIMAL ADDRESS</small><b id="address"></b></div>
+<div><small>MORTON6 · HEX</small><b id="key"></b></div>
+<div><small>OFFSET FROM EPOCH START</small><b id="offset"></b></div>
+</article>
+<footer><div><button id="prev">−1 tick</button> <button id="next">+1 tick</button> <button id="carry">Show carry</button></div>
+<div><button id="fault">Inject bit error</button> <button id="verify">Verify again</button></div></footer>
+<output id="status" aria-live="polite"></output>
+<details open><summary>How the event travels through the map</summary>
+<p>1. Pack each triple as a × 10⁶ + b × 10³ + c. Combine spatial index S and tick K as A = S × 10⁹ + K. Each axis ranges from 0 to 999.</p>
+<p>2. Interleave ten bits per coordinate in x, y, z, u, v, w order from the least significant bit. Decode both addresses and compare every coordinate with the input. A failed comparison keeps the previous event. This check requires the original tuple.</p>
+<p>3. At an assumed 3 GHz, the time offset is exactly K / (3 × 10¹⁸) seconds. One tick spans 333⅓ zeptoseconds. The three time digits specify one time coordinate. “Show carry” advances from (499,999,999) to (500,0,0).</p>
+<p>This is an indexing model. It allocates one selected event and draws a coarse grid. It measures neither hardware latency nor temporal resolution.</p></details>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const axes='xyzuvw', initial=[725,380,610,499,999,999];
+const B=1000000000n;
+const pack=a=>a.reduce((s,x)=>1000n*s+BigInt(x),0n);
+function unpack(n,count=6){
+  if(n<0n||n>=1000n**BigInt(count))throw RangeError('address');
+  return Array.from({length:count},(_,i)=>Number(n/1000n**BigInt(count-1-i)%1000n));
+}
+function morton(a){
+  let m=0n;
+  a.forEach((x,j)=>{
+    if(!Number.isInteger(x)||x<0||x>999)throw RangeError('axis');
+    for(let i=0;i<10;i++)m|=BigInt((x>>i)&1)<<BigInt(6*i+j);
+  });
+  return m;
+}
+function inverse(m){
+  if(m<0n||m>=1n<<60n)throw RangeError('key');
+  return initial.map((_,j)=>{
+    let x=0;
+    for(let i=0;i<10;i++)x|=Number((m>>BigInt(6*i+j))&1n)<<i;
+    if(x>=1000)throw RangeError('unused coordinate');
+    return x;
+  });
+}
+let state=initial.slice(), yaw=.65, pitch=.48;
+const panels=[...document.querySelectorAll('section')];
+const controls=Array.from(axes,(name,i)=>{
+  const label=document.createElement('label');
+  label.innerHTML=name+'<input type="range" min="0" max="999"><input type="number" min="0" max="999">';
+  panels[Math.floor(i/3)].querySelector('div').append(label);
+  const pair=[...label.querySelectorAll('input')];
+  pair.forEach(input=>{
+    input.setAttribute('aria-label',name+' '+input.type);
+    input[input.type==='range'?'oninput':'onchange']=()=>{
+      const a=state.slice();a[i]=input.valueAsNumber;commit(a);
+    };
+  });
+  return pair;
+});
+function commit(a,inject=false){
+  try{
+    const key=morton(a)^(inject?1n:0n);
+    for(const b of [inverse(key),unpack(pack(a))])
+      if(b.some((x,i)=>x!==a[i]))throw Error('decoded coordinates differ');
+    state=a.slice();
+    $('status').textContent='Verified · Both addresses reconstruct ('+state.join(', ')+')';
+  }catch(e){$('status').textContent='Rollback · '+e.message+' · previous event preserved'}
+  controls.forEach((pair,i)=>pair.forEach(input=>input.value=state[i]));
+  const k=pack(state.slice(3));
+  $('space').textContent='S = '+pack(state.slice(0,3));
+  $('time').textContent='K = '+k+' / 999999999';
+  $('address').textContent=String(pack(state)).padStart(18,'0');
+  $('key').textContent='0x'+morton(state).toString(16).padStart(15,'0');
+  $('offset').textContent='≈ '+(Number(k)/3e6).toFixed(9)+' ps';
+  $('prev').disabled=k===0n;$('next').disabled=k===B-1n;
+  draw();
+}
+function tick(d){
+  const k=pack(state.slice(3))+d;
+  if(k>=0n&&k<B)commit([...state.slice(0,3),...unpack(k,3)]);
+}
+$('next').onclick=()=>tick(1n);
+$('prev').onclick=()=>tick(-1n);
+$('carry').onclick=()=>{commit([...state.slice(0,3),499,999,999]);tick(1n)};
+$('fault').onclick=()=>commit(state,true);
+$('verify').onclick=()=>commit(state);
+$('reset').onclick=()=>{yaw=.65;pitch=.48;commit(initial)};
+function draw(){
+  panels.forEach((panel,j)=>{
+    const cv=panel.querySelector('canvas'),w=cv.clientWidth,h=cv.clientHeight;
+    const d=Math.min(devicePixelRatio,2);
+    cv.width=w*d;cv.height=h*d;
+    const g=cv.getContext('2d'),scale=Math.min(w,h)*.51;
+    g.setTransform(d,0,0,d,0,0);
+    const ink=getComputedStyle(panel).getPropertyValue('--ink');
+    function project([x,y,z]){
+      x-=.5;y-=.5;z-=.5;
+      const a=Math.sin(yaw),b=Math.cos(yaw);
+      return [w/2+scale*(b*x-a*z),h/2+scale*(Math.sin(pitch)*(a*x+b*z)-Math.cos(pitch)*y)];
+    }
+    function edge(p,q,color,width){
+      g.strokeStyle=color;g.lineWidth=width;g.beginPath();
+      g.moveTo(...project(p));g.lineTo(...project(q));g.stroke();
+    }
+    for(let i=0;i<3;i++){
+      for(let k=0;k<=10;k++)for(let l=0;l<=10;l++){
+        const p=[0,0,0];p[(i+1)%3]=k/10;p[(i+2)%3]=l/10;
+        const q=p.slice();q[i]=1;
+        const outer=k%10===0&&l%10===0;
+        edge(p,q,outer?'#6593ab':'#47789032',outer?1.4:.65);
+      }
+      const end=[0,0,0];end[i]=1.09;
+      g.fillStyle=ink;g.font='bold 15px monospace';g.fillText(axes[3*j+i],...project(end));
+    }
+    const p=[0,0,0];
+    for(let i=0;i<3;i++){
+      const old=p.slice();p[i]=state[3*j+i]/999;edge(old,p,ink,2.6);
+    }
+    const [x,y]=project(p);
+    g.shadowColor=ink;g.shadowBlur=16;g.fillStyle=ink;
+    g.beginPath();g.arc(x,y,7,0,7);g.fill();
+    g.fillStyle='white';g.beginPath();g.arc(x,y,3,0,7);g.fill();
+  });
+}
+for(const cv of document.querySelectorAll('canvas')){
+  cv.onpointerdown=e=>cv.setPointerCapture(e.pointerId);
+  cv.onpointermove=e=>{
+    if(!cv.hasPointerCapture(e.pointerId))return;
+    yaw+=e.movementX*.01;pitch=Math.max(-1.5,Math.min(1.5,pitch+e.movementY*.01));draw();
+  };
+}
+addEventListener('resize',draw);
+commit(initial);
+</script></html>
