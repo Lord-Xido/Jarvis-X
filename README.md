@@ -39,6 +39,17 @@ Exact binary closure is governed by [ADR-034](docs/adr/0034-exact-bitwise-fixed-
 
 The framework is designed to pursue capability beyond contemporary SOTA through inward 3D latent coordination, reality coupling, continuous correction and fixed-point verification. That phrase denotes a **design ambition**, not an unverified empirical, legal or patent-novelty claim; performance and scientific claims remain evidence-gated.
 
+## Native virtual 80K graphics profile
+
+[Dr Moagi / JARVIS-X Ω³ Native Virtual 80K Graphics Engine v1.0](docs/DR_MOAGI_NATIVE_VIRTUAL_80K_GRAPHICS.md)
+designates the 80,000 × 45,000 RGBA8 virtual framebuffer as the native
+graphics architectural profile. It uses 3,600 independent 1000 × 1000
+tiles, 6D hierarchical addresses and exact candidate-tile verification.
+The bounded C++ reference renders and verifies selected procedural tiles
+using a 4,000,000-byte pixel workspace. This does not replace the
+80,000-total-pixel inward ANN, claim full-frame residency or demonstrate
+240 FPS; production and neural-backend integration remain outstanding.
+
 ## Why Jarvis-X exists
 
 Jarvis-X develops one coherent systems thesis:
