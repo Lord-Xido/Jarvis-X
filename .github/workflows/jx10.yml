@@ -1,0 +1,39 @@
+name: JARVIS-X v10 runtime
+on:
+  push:
+    paths:
+      - 'runtime/jx10/**'
+      - '.github/workflows/jx10.yml'
+  pull_request:
+    paths:
+      - 'runtime/jx10/**'
+      - '.github/workflows/jx10.yml'
+  workflow_dispatch:
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile C++17 with OpenMP
+        run: g++ -std=c++17 -O2 -fopenmp -Wall -Wextra runtime/jx10/engine.cpp -o /tmp/jx10
+      - name: Run and verify artifacts
+        run: |
+          mkdir -p /tmp/jx10-run
+          cd /tmp/jx10-run
+          OMP_NUM_THREADS=4 /tmp/jx10 | tee results.txt
+          grep -q 'reverse=PASS' results.txt
+          test "$(stat -c %s residuals.bin)" -eq 4096000
+          test "$(stat -c %s frame.rgb)" -eq 80640000
+          test "$(wc -l < trace.csv)" -eq 1001
+          sha256sum frame.rgb residuals.bin trace.csv > SHA256SUMS
+          sha256sum -c SHA256SUMS
+      - name: Upload verified results
+        uses: actions/upload-artifact@v4
+        with:
+          name: jx10-verification
+          path: |
+            /tmp/jx10-run/results.txt
+            /tmp/jx10-run/trace.csv
+            /tmp/jx10-run/SHA256SUMS
+          retention-days: 7
