@@ -1,0 +1,49 @@
+name: Omega3 C++17 recursive codec
+on:
+  push:
+    paths:
+      - 'experimental/omega3_recursive_codec/**'
+      - '.github/workflows/omega3-recursive-codec.yml'
+  pull_request:
+    paths:
+      - 'experimental/omega3_recursive_codec/**'
+      - '.github/workflows/omega3-recursive-codec.yml'
+  workflow_dispatch:
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install dependencies
+        run: sudo apt-get update && sudo apt-get install -y g++ zlib1g-dev libssl-dev
+      - name: Compile
+        run: g++ -std=c++17 -O2 -Wall -Wextra -pedantic -Wno-deprecated-declarations experimental/omega3_recursive_codec/omega3_file_codec.cpp -lz -lcrypto -o /tmp/omega3
+      - name: End-to-end 1000-iteration tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          /tmp/omega3 selftest
+          python3 - <<'PY'
+          from pathlib import Path
+          import os
+          Path('/tmp/empty.bin').write_bytes(b'')
+          Path('/tmp/source.cpp').write_bytes(b'int main(){return 0;}\n' * 1000)
+          Path('/tmp/random.bin').write_bytes(os.urandom(140000))
+          Path('/tmp/sample.pdf').write_bytes(b'%PDF-1.4\n1 0 obj <</Type /Catalog>> endobj\n%%EOF\n')
+          PY
+          for name in empty.bin source.cpp random.bin sample.pdf; do
+            /tmp/omega3 encode "/tmp/$name" "/tmp/$name.jx3d" 1000 65536
+            /tmp/omega3 verify "/tmp/$name.jx3d" "/tmp/$name"
+            /tmp/omega3 decode "/tmp/$name.jx3d" "/tmp/$name.out"
+            cmp "/tmp/$name" "/tmp/$name.out"
+          done
+          python3 - <<'PY'
+          from pathlib import Path
+          p=bytearray(Path('/tmp/source.cpp.jx3d').read_bytes())
+          p[-1] ^= 1
+          Path('/tmp/corrupt.jx3d').write_bytes(p)
+          Path('/tmp/truncated.jx3d').write_bytes(p[:12])
+          PY
+          if /tmp/omega3 verify /tmp/corrupt.jx3d /tmp/source.cpp; then exit 1; fi
+          if /tmp/omega3 verify /tmp/truncated.jx3d /tmp/source.cpp; then exit 1; fi
+          echo 'OMEGA3 NATIVE ROUNDTRIP PASS'
