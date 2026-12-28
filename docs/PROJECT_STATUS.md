@@ -89,6 +89,7 @@ The `Empirical Validation` GitHub Actions workflow publishes the machine-readabl
 
 | Issue | Capability | Current classification | Required before completion |
 |---|---|---|---|
+| [#589](https://github.com/Lord-Xido/Jarvis-X/issues/589) | [Ω³ JXPDF001 codec](../experimental/omega3_pdf_codec/) | Experimental integration candidate | Review the [format boundary](adr/0040-jxpdf.md), byte-exact replay and rollback checks. The 10^3000 page domain is logical. |
 | [#579](https://github.com/Lord-Xido/Jarvis-X/issues/579) | [360D catechistic ANN optimizer](../experimental/catechism360/) | Experimental integration candidate | Review the independent replay and the simulated holdout trade-off under [ADR-039](adr/0039-catechism360.md). Human learning outcomes remain untested. |
 | #48 | pull-request backlog consolidation | Governance work | classify overlaps, preserve unique evidence and reduce active drafts below ten |
 | #49 | branch protection and security settings | Repository administration | enable required checks, scanning and private reporting in GitHub settings |
