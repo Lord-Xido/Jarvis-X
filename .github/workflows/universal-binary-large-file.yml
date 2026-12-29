@@ -1,0 +1,32 @@
+name: Universal binary physical large-file gate
+on:
+  push:
+    branches: [feature/universal-binary-large-file-gate-20261229]
+  pull_request:
+    paths:
+      - 'tests/universal_binary/generate_large_fixture.py'
+      - '.github/workflows/universal-binary-large-file.yml'
+jobs:
+  physical-256mib:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile actual codec adapter
+        run: |
+          set -euo pipefail
+          mkdir -p build
+          g++ -std=c++17 -O2 -Wall -Wextra -pedantic cloud_runtime/tib/jx3d_media_stream.cpp -o build/jx3d_media
+      - name: Generate physical 256 MiB fixture and perform full streaming roundtrip
+        run: |
+          set -euo pipefail
+          mkdir -p build/large
+          python3 tests/universal_binary/generate_large_fixture.py build/large/source.bin --mib 256
+          /usr/bin/time -v -o build/large/encode.time build/jx3d_media encode build/large/source.bin build/large/encoded.jxtb
+          /usr/bin/time -v -o build/large/verify.time build/jx3d_media verify build/large/encoded.jxtb build/large/source.bin
+          /usr/bin/time -v -o build/large/decode.time build/jx3d_media decode build/large/encoded.jxtb build/large/restored.bin
+          cmp build/large/source.bin build/large/restored.bin
+          sha256sum build/large/source.bin build/large/restored.bin
+          grep -E 'Maximum resident set size|Elapsed \(wall clock\) time' build/large/*.time
+          test "$(stat -c%s build/large/source.bin)" -eq 268435456
+          echo 'PASS: physical 256 MiB reversible binary roundtrip'
