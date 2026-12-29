@@ -1,0 +1,25 @@
+name: JARVIS-X browser rail verification
+on:
+  push:
+    branches: [rail/browser]
+    paths:
+      - 'examples/browser-omega3/**'
+      - 'tests/browser_rail/**'
+      - '.github/workflows/browser-rail.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: browser-rail-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  chrome-local-fixture:
+    if: github.ref == 'refs/heads/rail/browser'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Real Chrome local-only 10-tab verification
+        run: python3 tests/browser_rail/verify_chrome.py
