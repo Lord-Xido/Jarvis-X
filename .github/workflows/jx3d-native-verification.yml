@@ -1,0 +1,43 @@
+name: JX3D native codec verification
+on:
+  push:
+    paths:
+      - 'apps/jx3d-world-web/cpp/jx3d_codec.cpp'
+      - '.github/workflows/jx3d-native-verification.yml'
+  pull_request:
+    paths:
+      - 'apps/jx3d-world-web/cpp/jx3d_codec.cpp'
+      - '.github/workflows/jx3d-native-verification.yml'
+  workflow_dispatch:
+jobs:
+  roundtrip:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install native dependencies
+        run: sudo apt-get update && sudo apt-get install -y g++ zlib1g-dev libssl-dev
+      - name: Compile native codec
+        run: g++ -std=c++20 -O2 -Wall -Wextra -pedantic apps/jx3d-world-web/cpp/jx3d_codec.cpp -lz -lcrypto -o /tmp/jx3d_codec
+      - name: Exact byte round trip and corruption rejection
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          Path('/tmp/input.raw').write_bytes(bytes((i*17+i//13)%256 for i in range(16**3)))
+          PY
+          /tmp/jx3d_codec encode /tmp/input.raw 16 lossless /tmp/output.jx3d
+          /tmp/jx3d_codec verify /tmp/output.jx3d
+          /tmp/jx3d_codec decode /tmp/output.jx3d /tmp/recovered.raw
+          cmp /tmp/input.raw /tmp/recovered.raw
+          python3 - <<'PY'
+          from pathlib import Path
+          p=Path('/tmp/output.jx3d')
+          data=bytearray(p.read_bytes())
+          data[len(data)//2] ^= 0x01
+          Path('/tmp/corrupt.jx3d').write_bytes(data)
+          Path('/tmp/truncated.jx3d').write_bytes(data[:30])
+          PY
+          if /tmp/jx3d_codec verify /tmp/corrupt.jx3d; then echo 'Corruption accepted' >&2; exit 1; fi
+          if /tmp/jx3d_codec verify /tmp/truncated.jx3d; then echo 'Truncation accepted' >&2; exit 1; fi
+          echo 'Native codec verification passed'
