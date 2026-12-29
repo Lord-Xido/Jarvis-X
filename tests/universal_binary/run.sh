@@ -17,7 +17,21 @@ fixtures={
  'random.bin':__import__('random').Random(20261229).randbytes(2*1048576+9),
 }
 for name,data in fixtures.items(): (p/name).write_bytes(data)
-print('fixtures',len(fixtures))
+# Generate structurally valid WAV and BMP fixtures using Python's standard library.
+import io, wave, struct
+wav=io.BytesIO()
+with wave.open(wav,'wb') as w:
+    w.setnchannels(1); w.setsampwidth(2); w.setframerate(8000)
+    w.writeframes(b''.join(struct.pack('<h',((i*97)%65536)-32768) for i in range(8000)))
+(p/'valid-audio.wav').write_bytes(wav.getvalue())
+width,height=16,16
+row_stride=((width*3+3)//4)*4
+pixels=b''.join(bytes([(x*13)%256,(y*17)%256,((x+y)*11)%256]) for y in range(height) for x in range(width))
+bmp=bytearray(b'BM'+struct.pack('<IHHI',54+len(pixels),0,0,54))
+bmp+=struct.pack('<IiiHHIIiiII',40,width,height,1,24,0,len(pixels),2835,2835,0,0)
+bmp+=pixels
+(p/'valid-image.bmp').write_bytes(bmp)
+print('fixtures',len(fixtures)+2)
 PY
 for f in build/universal/*.bin build/universal/*.txt; do
   [ -f "$f" ] || continue
