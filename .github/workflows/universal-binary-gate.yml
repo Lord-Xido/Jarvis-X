@@ -19,6 +19,10 @@ jobs:
           mkdir -p build
           g++ -std=c++17 -O2 -Wall -Wextra -pedantic cloud_runtime/tib/jx3d_media_stream.cpp -o build/jx3d_media
           g++ -std=c++17 -O2 -Wall -Wextra -pedantic cloud_runtime/tib/jx3d_1tib.cpp -o build/jx3d_1tib
+      - name: Provision FFmpeg and ffprobe
+        uses: FedericoCarboni/setup-ffmpeg@v3
+        with:
+          ffmpeg-version: '7.1'
       - name: Execute binary integration corpus
         run: bash tests/universal_binary/run.sh
 
