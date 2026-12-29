@@ -1,0 +1,77 @@
+name: JARVIS-X Blind50 7B AST calibration (excluded pilot only)
+on:
+  push:
+    branches: [benchmark/blind50-qwen7b-ast]
+    paths:
+      - '.github/workflows/blind50-qwen7b-ast-calibration.yml'
+permissions:
+  contents: read
+jobs:
+  generate:
+    if: github.ref == 'refs/heads/benchmark/blind50-qwen7b-ast'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 100
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        instance: [sympy__sympy-11618]
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Pinned public inputs and inference backend
+        working-directory: benchmarks/blind50
+        run: |
+          set -euo pipefail
+          python -m pip install 'pyarrow==25.0.1' 'cryptography==50.0.0'
+          curl --fail --location --retry 1 --max-time 120 https://huggingface.co/datasets/SWE-bench/SWE-bench_Verified/resolve/main/data/test-00000-of-00001.parquet -o /tmp/verified.parquet
+          echo '030cfd7f2a704c4c0226e7f104c725a3b41230b1d3517f9c915ad7ea5be3fa25  /tmp/verified.parquet' | sha256sum -c -
+          python verify_selection.py selection.json
+          python -m unittest -v test_docker_case.py
+          sha256sum selection.json setup_model.sh blind50_docker_case.py
+          bash setup_model.sh
+          df -h . /var/lib/docker
+          test "$(df -PB1 . | awk 'NR==2 {print $4}')" -ge 4294967296
+          test "$(awk '/MemAvailable:/ {print $2}' /proc/meminfo)" -ge 9437184
+      - name: Calibrate only excluded pilot (no official evaluation)
+        working-directory: benchmarks/blind50
+        env:
+          INSTANCE: ${{ matrix.instance }}
+        run: |
+          set -euo pipefail
+          export LD_LIBRARY_PATH="$PWD/llama/llama-b13805"
+          llama/llama-b13805/llama-server --model qwen-7b-q4_k_m.gguf --alias qx-coder-7b --host 127.0.0.1 --port 18091 --ctx-size 8192 --parallel 1 --threads 4 --n-gpu-layers 0 --no-webui --no-context-shift --no-cache-prompt --seed 20261229 > /tmp/llama-server.log 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true; wait "$pid" 2>/dev/null || true' EXIT
+          for i in $(seq 1 180); do
+            if ! kill -0 "$pid" 2>/dev/null; then tail -n 25 /tmp/llama-server.log; exit 1; fi
+            if curl -fsS --max-time 2 http://127.0.0.1:18091/health >/dev/null 2>&1; then break; fi
+            sleep 1
+          done
+          curl -fsS --max-time 5 http://127.0.0.1:18091/health
+          python blind50_docker_case.py selection.json /tmp/verified.parquet "$INSTANCE" /tmp/frozen.json --calibration
+          sha256sum /tmp/frozen.json
+          echo FROZEN_RESULT_BEGIN
+          cat /tmp/frozen.json
+          echo FROZEN_RESULT_END
+          grep -E 'VmRSS|VmHWM' /proc/$pid/status
+          df -h . /var/lib/docker
+          free -h
+          python - <<'VERIFY'
+          import json
+          x=json.load(open('/tmp/frozen.json'))
+          assert x['instance_id']=='sympy__sympy-11618'
+          assert x['structural_target_count']>0
+          assert all(not a['infrastructure_blocked'] and len(a['trace'])>0 for a in x['arms'].values()), 'baseline or inference path blocked'
+          counts=[sum('completion_tokens' in t for t in a['trace']) for a in x['arms'].values()]
+          assert all(c==4 for c in counts), ('missing model calls', counts)
+          assert all(a['prediction']['model_patch'] and any(t.get('public_pass') is True and t.get('accepted') is True for t in a['trace']) for a in x['arms'].values()), 'each arm must accept at least one real public-test-passing model edit'
+          assert x['model_config']['alias']=='qx-coder-7b'
+          assert x['model_config']['sha256']=='509287f78cb4d4cf6b3843734733b914b2c158e43e22a7f4bf5e963800894d3c'
+          print('CALIBRATION_PASS: 7B AST excluded pilot; all three arms passed public validation; no official test score')
+          VERIFY
+          # No artifact storage, credentials, remote model API calls, or leaderboard submission.
