@@ -27,7 +27,7 @@ class TestCase(unittest.TestCase):
             elif i==1:new="return x-2"
             elif i==2:new="return x+10"
             else:new="return x+300"
-            return json.dumps({"file":"f.py","start":2,"end":2,"replacement":"    "+new+"\n"}),{"prompt_tokens":50,"completion_tokens":30,"total_tokens":80}
+            return json.dumps({"target":"T001","replacement":new+"\n"}),{"prompt_tokens":50,"completion_tokens":30,"total_tokens":80}
         def val(case,tests,root,patch):return (patch is None or b"return x-" not in patch.split(b"+    ")[-1],"fixture")
         with tempfile.TemporaryDirectory() as t:
             dst=pathlib.Path(t)/"result.json"
@@ -38,6 +38,33 @@ class TestCase(unittest.TestCase):
             self.assertTrue(a["A_conventional"]["prediction"]["model_patch"].find("+    return x+300")>=0)
             self.assertEqual(a["B_ctr"]["prediction"]["model_patch"],a["C_aead_ctr"]["prediction"]["model_patch"])
             self.assertTrue(a["B_ctr"]["prediction"]["model_patch"].find("+    return x+1")>=0)
+    def test_structural_scope(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=pathlib.Path(tmp); p=root/"f.py"
+            source="class A:\n    def f(self, x):\n        if x:\n            return x-1\n        return 0\n"
+            p.write_text(source)
+            targets=d.structural_targets(root,{"f.py":source},"return x")
+            ident=next(i for i,t in targets.items() if t["old"]=="            return x-1\n")
+            def make(z, i=ident):return json.dumps({"target":i,"replacement":z})
+            diff=d.patch_from_structural_edit(root,targets,make("return x+1"))
+            self.assertIn(b"+            return x+1",diff)
+            self.assertEqual(diff,d.patch_from_structural_edit(root,targets,make("    return x+1")))
+            diff=d.patch_from_structural_edit(root,targets,make("if x>2:\n    return 3\nreturn x+1"))
+            self.assertIn(b"+                return 3",diff)
+            for bad in [make("return )"),make("return x-1"),make("import os"),make("return x", "T999"),make("x"*601),make("return x\n\treturn 2")]:
+                with self.assertRaises((ValueError,SyntaxError)):d.patch_from_structural_edit(root,targets,bad)
+            p.write_text(source+"# stale\n")
+            with self.assertRaises(ValueError):d.patch_from_structural_edit(root,targets,make("return x+1"))
+    def test_target_complete_and_bounded(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=pathlib.Path(tmp);p=root/"f.py"
+            source="def f(x):\n    v = (\n        x + 2\n    )\n    a=1; b=2\n    return v\n"
+            p.write_text(source)
+            targets=d.structural_targets(root,{"f.py":source},"v")
+            self.assertTrue(any(t["kind"]=="Assign" and t["first"]==2 and t["last"]==4 for t in targets.values()))
+            self.assertFalse(any(t["first"]==5 for t in targets.values()))
+            partial=d.structural_targets(root,{"f.py":"    v = (\n        x + 2\n"},"v")
+            self.assertEqual(partial,{})
     def test_baseline_block(self):
         with tempfile.TemporaryDirectory() as t:
             dst=pathlib.Path(t)/"result.json"
