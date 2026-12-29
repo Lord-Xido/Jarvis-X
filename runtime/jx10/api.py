@@ -20,7 +20,10 @@ def compute():
                 if (Path(d)/"residuals.bin").stat().st_size != 4096000: raise RuntimeError("residual size")
                 state.update(status="ready",verification="PASS",result=result.stdout.strip(),checked_at=int(time.time()))
         except Exception as e: state.update(status="error",verification="FAIL",error=str(e))
-threading.Thread(target=compute,daemon=True).start()
+# Browser telemetry is deliberately read-only and origin scoped.
+# The configured origin is the user's existing owner-private ROM workbench.
+ROM_BROWSER_ORIGIN = "https://jarvis-x-rom-browser.lord-xido.chatgpt.site"
+ROM_BROWSER_PATHS = frozenset(("/healthz", "/v1/status"))
 class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         if self.path=="/healthz":
@@ -33,5 +36,16 @@ class Handler(BaseHTTPRequestHandler):
         data=json.dumps(body).encode()
         self.send_response(code);self.send_header("Content-Type","application/json")
         self.send_header("Cache-Control","no-store")
+        if self.path in ROM_BROWSER_PATHS:
+            # A simple cross-origin GET has no preflight and sends no credentials.
+            # Never reflect arbitrary origins, allow wildcards, or grant credentials.
+            self.send_header("Vary","Origin")
+            if self.headers.get_all("Origin", []) == [ROM_BROWSER_ORIGIN]:
+                self.send_header("Access-Control-Allow-Origin",ROM_BROWSER_ORIGIN)
         self.send_header("Content-Length",str(len(data)));self.end_headers();self.wfile.write(data)
-ThreadingHTTPServer(("0.0.0.0",PORT),Handler).serve_forever()
+def main():
+    threading.Thread(target=compute,daemon=True).start()
+    ThreadingHTTPServer(("0.0.0.0",PORT),Handler).serve_forever()
+
+if __name__ == "__main__":
+    main()
