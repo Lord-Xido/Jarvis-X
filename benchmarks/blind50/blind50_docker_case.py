@@ -111,6 +111,14 @@ def patch_from_edit(root,contexts,reply):
     patch="".join(difflib.unified_diff(s.splitlines(True),t.splitlines(True),"a/"+n,"b/"+n,n=3))
     if not patch or len(patch.encode())>16384:raise ValueError("patch limit")
     return patch.encode()
+def public_test_command(case,root,tests):
+    # Historical SymPy images intentionally omit pytest and provide bin/test.
+    # Pick from base checkout, never from a grader script or future patch.
+    if case.get("repo")=="sympy/sympy" and (root/"source"/"bin"/"test").is_file():
+        runner="python bin/test --no-colors --seed 20261229 "
+    else:
+        runner="python -m pytest -q --disable-warnings "
+    return runner+" ".join(shlex.quote(t) for t in tests)
 def validate(case,tests,root,patch):
     if not tests:return False,"NO_PUBLIC_TEST"
     path=None
@@ -120,10 +128,12 @@ def validate(case,tests,root,patch):
     cmd="set -eu; mkdir -p /tmp/jx-source; tar -xf /tmp/jx-base.tar -C /tmp/jx-source; cd /tmp/jx-source; "+activate
     if patch:cmd+="git apply --check /tmp/jx.patch; git apply /tmp/jx.patch; "
     # Ensure imports target the exact fetched source, not the image's own repo.
-    cmd+="PYTHONPATH=/tmp/jx-source PYTHONDONTWRITEBYTECODE=1 python -m pytest -q --disable-warnings "+ " ".join(shlex.quote(t) for t in tests)
+    cmd+="PYTHONPATH=/tmp/jx-source PYTHONDONTWRITEBYTECODE=1 PYTHONHASHSEED=0 "+public_test_command(case,root,tests)
     p=run_container(case["image"],cmd,120,patch=path,base=root/"base.tar")
     if p is None:return False,"PUBLIC_TEST_TIMEOUT"
-    return p.returncode==0,("exit="+str(p.returncode)+" "+(p.stdout+p.stderr).decode(errors="replace")[-1200:])
+    output=(p.stdout+p.stderr).decode(errors="replace")
+    counts=[int(n) for n in re.findall(r"\b(\d+)\s+passed\b",output)]
+    return p.returncode==0 and any(n>0 for n in counts),("exit="+str(p.returncode)+" "+output[-1200:])
 def infer(prompt,seed,remaining):
     data=json.dumps({"model":MODEL,"messages":[{"role":"system","content":"Repair code only from supplied base excerpts. Return one JSON object with file, old, new keys. The old string must exactly match an excerpt. Never change tests or fetch external sources."},{"role":"user","content":prompt}],"temperature":0.0,"seed":seed,"max_tokens":MAX_OUT,"stream":False,"response_format":{"type":"json_object","schema":{"type":"object","properties":{"file":{"type":"string"},"old":{"type":"string"},"new":{"type":"string"}},"required":["file","old","new"],"additionalProperties":False}}}).encode()
     start=time.monotonic()

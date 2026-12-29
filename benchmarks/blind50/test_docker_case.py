@@ -2,6 +2,13 @@ import json,tempfile,pathlib,unittest
 from unittest.mock import patch
 import blind50_docker_case as d
 class TestCase(unittest.TestCase):
+    def test_public_runner(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=pathlib.Path(tmp);(root/"source"/"bin").mkdir(parents=True)
+            (root/"source"/"bin"/"test").write_text("# fixture")
+            cmd=d.public_test_command({"repo":"sympy/sympy"},root,["sympy/geometry/tests/test_polygon.py"])
+            self.assertTrue(cmd.startswith("python bin/test "))
+            self.assertTrue(d.public_test_command({"repo":"other/repo"},root,["test_a.py"]).startswith("python -m pytest "))
     def test_edit_scope(self):
         with tempfile.TemporaryDirectory() as t:
             root=pathlib.Path(t);(root/"f.py").write_text("def f(x):\n    return x-1\n")
