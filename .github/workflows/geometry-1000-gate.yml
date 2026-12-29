@@ -1,0 +1,23 @@
+name: JARVIS-X 3D geometry gate
+on:
+  push:
+    paths:
+      - 'tests/geometry/**'
+      - '.github/workflows/geometry-1000-gate.yml'
+  pull_request:
+    paths:
+      - 'tests/geometry/**'
+      - '.github/workflows/geometry-1000-gate.yml'
+  workflow_dispatch:
+jobs:
+  geometry:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile C++17 reversible 3D geometry verifier
+        run: g++ -std=c++17 -O2 -Wall -Wextra -Werror -pedantic tests/geometry/geometry_1000.cpp -o /tmp/jarvis_geometry_1000
+      - name: Verify 1000 virtual tiles and 8000 reversible checks
+        run: |
+          /tmp/jarvis_geometry_1000 | tee /tmp/jarvis_geometry.log
+          grep -F 'PASS 8000 reversible coordinate checks; virtual bytes=1099511627776' /tmp/jarvis_geometry.log
