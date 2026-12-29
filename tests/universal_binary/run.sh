@@ -33,7 +33,18 @@ bmp+=pixels
 (p/'valid-image.bmp').write_bytes(bmp)
 print('fixtures',len(fixtures)+2)
 PY
-for f in build/universal/*.bin build/universal/*.txt; do
+# Generate and independently decode real multimedia containers.
+if ! command -v ffmpeg >/dev/null || ! command -v ffprobe >/dev/null; then
+  sudo apt-get update -qq
+  sudo apt-get install -y -qq ffmpeg
+fi
+ffmpeg -hide_banner -loglevel error -y -f lavfi -i testsrc2=size=64x64:rate=10 -frames:v 10 -c:v mpeg4 build/universal/valid-video.mp4
+ffmpeg -hide_banner -loglevel error -y -f lavfi -i testsrc2=size=64x64:rate=10 -frames:v 10 -c:v libvpx build/universal/valid-video.webm
+ffmpeg -hide_banner -loglevel error -y -f lavfi -i color=c=blue:s=32x32 -frames:v 1 build/universal/valid-image.png
+ffmpeg -hide_banner -loglevel error -y -f lavfi -i color=c=blue:s=32x32 -frames:v 1 build/universal/valid-image.jpg
+ffmpeg -hide_banner -loglevel error -y -f lavfi -i sine=frequency=440:duration=1 -c:a flac build/universal/valid-audio.flac
+ffmpeg -hide_banner -loglevel error -y -f lavfi -i sine=frequency=440:duration=1 -c:a libvorbis build/universal/valid-audio.ogg
+for f in build/universal/*.bin build/universal/*.txt build/universal/*.wav build/universal/*.bmp build/universal/*.mp4 build/universal/*.webm build/universal/*.png build/universal/*.jpg build/universal/*.flac build/universal/*.ogg; do
   [ -f "$f" ] || continue
   name=$(basename "$f")
   build/jx3d_media encode "$f" "build/universal/${name}.jxtb"
@@ -41,6 +52,14 @@ for f in build/universal/*.bin build/universal/*.txt; do
   build/jx3d_media decode "build/universal/${name}.jxtb" "build/universal/${name}.restored"
   cmp "$f" "build/universal/${name}.restored"
   sha256sum "$f" "build/universal/${name}.restored"
+  case "$f" in
+    *.wav|*.bmp|*.mp4|*.webm|*.png|*.jpg|*.flac|*.ogg)
+      ffprobe -v error -show_entries format=format_name -of default=noprint_wrappers=1 "$f" >/dev/null
+      ffprobe -v error -show_entries format=format_name -of default=noprint_wrappers=1 "build/universal/${name}.restored" >/dev/null
+      ffmpeg -v error -xerror -i "$f" -f null - >/dev/null 2>&1
+      ffmpeg -v error -xerror -i "build/universal/${name}.restored" -f null - >/dev/null 2>&1
+      ;;
+  esac
 done
 # Self-application to the actual repository adapter source.
 build/jx3d_media encode cloud_runtime/tib/jx3d_media_stream.cpp build/universal/self.jxtb
