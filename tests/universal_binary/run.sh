@@ -34,10 +34,9 @@ bmp+=pixels
 print('fixtures',len(fixtures)+2)
 PY
 # Generate and independently decode real multimedia containers.
-if ! command -v ffmpeg >/dev/null || ! command -v ffprobe >/dev/null; then
-  sudo apt-get update -qq
-  sudo apt-get install -y -qq ffmpeg
-fi
+command -v ffmpeg >/dev/null || { echo "ffmpeg missing on runner" >&2; exit 1; }
+command -v ffprobe >/dev/null || { echo "ffprobe missing on runner" >&2; exit 1; }
+ffmpeg -version | head -n 1
 ffmpeg -hide_banner -loglevel error -y -f lavfi -i testsrc2=size=64x64:rate=10 -frames:v 10 -c:v mpeg4 build/universal/valid-video.mp4
 ffmpeg -hide_banner -loglevel error -y -f lavfi -i testsrc2=size=64x64:rate=10 -frames:v 10 -c:v libvpx build/universal/valid-video.webm
 ffmpeg -hide_banner -loglevel error -y -f lavfi -i color=c=blue:s=32x32 -frames:v 1 build/universal/valid-image.png
