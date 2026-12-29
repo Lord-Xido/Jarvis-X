@@ -83,3 +83,28 @@ if build/jx3d_media verify build/universal/truncated.jxtb; then
   echo 'ERROR: truncated stream accepted' >&2; exit 1
 fi
 echo 'PASS: exact repository adapter roundtrip, self-encoding, corruption and truncation gates'
+
+
+# Structural and CLI misuse rejection tests (no acceptance on nonzero exit).
+python3 - <<'PY'
+from pathlib import Path
+p=Path("build/universal")
+source=(p/"self.jxtb").read_bytes()
+assert len(source)>32
+(p/"duplicate.jxtb").write_bytes(source+source)
+(p/"trailing-byte.jxtb").write_bytes(source+b"X")
+(p/"wrong-reference.bin").write_bytes(b"incorrect reference")
+(p/"empty.bin").write_bytes(b"")
+PY
+expect_failure() {
+  if "$@" >build/universal/rejected.stdout 2>build/universal/rejected.stderr; then
+    echo "ERROR: unexpectedly accepted: $*" >&2; exit 1
+  fi
+}
+expect_failure build/jx3d_media verify build/universal/duplicate.jxtb
+expect_failure build/jx3d_media verify build/universal/trailing-byte.jxtb
+expect_failure build/jx3d_media verify build/universal/self.jxtb build/universal/wrong-reference.bin
+expect_failure build/jx3d_media encode build/universal/empty.bin build/universal/empty.jxtb
+expect_failure build/jx3d_media decode build/universal/self.jxtb build/universal/self.jxtb
+expect_failure build/jx3d_media encode cloud_runtime/tib/jx3d_media_stream.cpp build/universal/self.jxtb
+echo 'PASS: duplicate, trailing-byte, wrong-reference, empty-input, same-path, overwrite rejection'
