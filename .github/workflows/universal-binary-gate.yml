@@ -21,3 +21,6 @@ jobs:
           g++ -std=c++17 -O2 -Wall -Wextra -pedantic cloud_runtime/tib/jx3d_1tib.cpp -o build/jx3d_1tib
       - name: Execute binary integration corpus
         run: bash tests/universal_binary/run.sh
+
+      - name: Bounded 16 MiB codec diagnostic benchmark
+        run: python3 tests/universal_binary/benchmark.py
