@@ -1,0 +1,28 @@
+name: Universal binary sanitizer gate
+on:
+  push:
+    branches: [feature/universal-binary-document-contract-20261229]
+  pull_request:
+    paths:
+      - 'cloud_runtime/tib/**'
+      - 'tests/universal_binary/**'
+      - '.github/workflows/universal-binary-sanitizers.yml'
+jobs:
+  address-undefined:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      ASAN_OPTIONS: detect_leaks=1:halt_on_error=1
+      UBSAN_OPTIONS: halt_on_error=1:print_stacktrace=1
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile actual codec with address and undefined behavior sanitizers
+        run: |
+          set -euo pipefail
+          mkdir -p build
+          g++ -std=c++17 -O1 -g -fno-omit-frame-pointer -fsanitize=address,undefined -Wall -Wextra -pedantic cloud_runtime/tib/jx3d_media_stream.cpp -o build/jx3d_media
+          g++ -std=c++17 -O1 -g -fno-omit-frame-pointer -fsanitize=address,undefined -Wall -Wextra -pedantic cloud_runtime/tib/jx3d_1tib.cpp -o build/jx3d_1tib
+      - name: Provision multimedia decoder
+        uses: FedericoCarboni/setup-ffmpeg@v3
+      - name: Exercise real file roundtrips and negative tests under sanitizers
+        run: bash tests/universal_binary/run.sh
