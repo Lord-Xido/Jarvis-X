@@ -5,7 +5,7 @@ python3 - <<'PY'
 from pathlib import Path
 p=Path('build/universal')
 fixtures={
- 'single.bin':b'\\x00',
+ 'single.bin':bytes([0]),
  'text.txt':b'JARVIS-X universal binary object\\n',
  'pdf-signature.bin':b'%PDF-1.7\\n'+bytes(range(256)),
  'png-signature.bin':bytes.fromhex('89504e470d0a1a0a')+bytes(range(256)),
