@@ -1,0 +1,23 @@
+name: Universal binary object integration gate
+on:
+  push:
+    branches: [feature/universal-binary-document-contract-20261229]
+  pull_request:
+    paths:
+      - 'cloud_runtime/tib/**'
+      - 'tests/universal_binary/**'
+      - '.github/workflows/universal-binary-gate.yml'
+jobs:
+  native-codec:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile exact repository codec and file adapter
+        run: |
+          set -euo pipefail
+          mkdir -p build
+          g++ -std=c++17 -O2 -Wall -Wextra -pedantic cloud_runtime/tib/jx3d_media_stream.cpp -o build/jx3d_media
+          g++ -std=c++17 -O2 -Wall -Wextra -pedantic cloud_runtime/tib/jx3d_1tib.cpp -o build/jx3d_1tib
+      - name: Execute binary integration corpus
+        run: bash tests/universal_binary/run.sh
