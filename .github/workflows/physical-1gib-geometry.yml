@@ -1,0 +1,45 @@
+name: JARVIS-X physical 1 GiB geometry and codec gate
+on:
+  push:
+    paths:
+      - 'tests/universal_binary/generate_1gib_fixture.py'
+      - '.github/workflows/physical-1gib-geometry.yml'
+      - 'cloud_runtime/tib/**'
+      - 'tests/geometry/**'
+  pull_request:
+    paths:
+      - 'tests/universal_binary/generate_1gib_fixture.py'
+      - '.github/workflows/physical-1gib-geometry.yml'
+      - 'cloud_runtime/tib/**'
+      - 'tests/geometry/**'
+  workflow_dispatch:
+jobs:
+  physical-1gib:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile actual codec and geometry
+        run: |
+          set -euo pipefail
+          mkdir -p build/physical
+          g++ -std=c++17 -O2 -Wall -Wextra -Werror -pedantic tests/geometry/geometry_1000.cpp -o build/physical/geometry
+          g++ -std=c++17 -O2 -Wall -Wextra -pedantic cloud_runtime/tib/jx3d_media_stream.cpp -o build/physical/codec
+          build/physical/geometry
+      - name: Physical 1 GiB pattern and pseudorandom roundtrips
+        run: |
+          set -euo pipefail
+          cd build/physical
+          for mode in pattern pseudorandom; do
+            python3 ../../tests/universal_binary/generate_1gib_fixture.py source.bin --mib 1024 --mode "$mode"
+            test "$(stat -c%s source.bin)" -eq 1073741824
+            /usr/bin/time -v -o encode.time ./codec encode source.bin encoded.jxtb
+            /usr/bin/time -v -o verify.time ./codec verify encoded.jxtb source.bin
+            /usr/bin/time -v -o decode.time ./codec decode encoded.jxtb restored.bin
+            cmp source.bin restored.bin
+            test "$(sha256sum source.bin | cut -d' ' -f1)" = "$(sha256sum restored.bin | cut -d' ' -f1)"
+            echo "PASS: $mode 1 GiB byte-exact physical roundtrip"
+            stat -c 'file=%n bytes=%s' source.bin encoded.jxtb restored.bin
+            grep -E 'Maximum resident set size|Elapsed \(wall clock\) time' *.time
+            rm -f source.bin encoded.jxtb restored.bin encode.time verify.time decode.time
+          done
