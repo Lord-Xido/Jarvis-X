@@ -6,7 +6,7 @@ from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 import pyarrow.parquet as pq
 DATA_HASH="030cfd7f2a704c4c0226e7f104c725a3b41230b1d3517f9c915ad7ea5be3fa25"
 SET_HASH="9bd5af7f2c09f259ae2c6eee14bef32a9307113aeb8c5326b9f572203dfc6182"
-MODEL="qx-coder-1.5b"; PORT=18091; ATTEMPTS=4; MAX_OUT=1024; ARM_SECONDS=1200
+MODEL="qx-coder-7b"; PORT=18091; ATTEMPTS=4; MAX_OUT=1024; ARM_SECONDS=1200
 ARMS=("A_conventional","B_ctr","C_aead_ctr")
 SAFE=re.compile(r'^[A-Za-z0-9_./-]+\.py$')
 def sha(b):return hashlib.sha256(b).hexdigest()
@@ -147,12 +147,12 @@ def validate(case,tests,root,patch):
 def infer(prompt,seed,remaining):
     data=json.dumps({"model":MODEL,"messages":[{"role":"system","content":"Repair code only from supplied base excerpts. Return a compact JSON object with file, start, end, replacement. Use the exact displayed file path and 1-based LOCAL numbered excerpt lines, inclusive start and end (max 4 old lines). Put only replacement Python code with original indentation, no line numbers, max 8 new lines/600 characters. Never copy the entire excerpt. Never change tests or fetch external sources."},{"role":"user","content":prompt}],"temperature":0.0,"seed":seed,"max_tokens":MAX_OUT,"stream":False,"response_format":{"type":"json_object","schema":{"type":"object","properties":{"file":{"type":"string","maxLength":180},"start":{"type":"integer","minimum":1,"maximum":72},"end":{"type":"integer","minimum":1,"maximum":72},"replacement":{"type":"string","maxLength":600}},"required":["file","start","end","replacement"],"additionalProperties":False}}}).encode()
     start=time.monotonic()
-    with urllib.request.urlopen(urllib.request.Request(f"http://127.0.0.1:{PORT}/v1/chat/completions",data=data,headers={"Content-Type":"application/json"}),timeout=min(150,remaining)) as r:
+    with urllib.request.urlopen(urllib.request.Request(f"http://127.0.0.1:{PORT}/v1/chat/completions",data=data,headers={"Content-Type":"application/json"}),timeout=min(270,max(1,remaining-120))) as r:
         result=json.load(r)
     u=result["usage"];assert 0<=u["completion_tokens"]<=MAX_OUT
     return result["choices"][0]["message"]["content"],{**u,"elapsed_s":time.monotonic()-start,"request_sha256":sha(data),"finish_reason":result["choices"][0].get("finish_reason")}
 def run_case(case,output):
-    out={"instance_id":case["instance_id"],"base":case["base_commit"],"image":case["image"],"arms":{},"scope":"candidate generation only; no official tests or score"}
+    out={"instance_id":case["instance_id"],"base":case["base_commit"],"image":case["image"],"arms":{},"scope":"candidate generation only; no official tests or score","model_config":{"alias":MODEL,"revision":"13fb94bfda8c8cf22497dc57b78f391a9acb426a","sha256":"509287f78cb4d4cf6b3843734733b914b2c158e43e22a7f4bf5e963800894d3c","attempts":ATTEMPTS,"completion_tokens_per_attempt":MAX_OUT,"arm_seconds":ARM_SECONDS,"http_timeout_cap":270,"validation_reserve_s":120,"retry_feedback":"bounded actual rejection and prior candidate excerpt, identical for all arms"}}
     with tempfile.TemporaryDirectory(prefix="jxcase-") as td:
         root=pathlib.Path(td);source=extract(case,root)
         out["base_tree"]=(root/"base_tree.txt").read_text().strip() if (root/"base_tree.txt").exists() else None
@@ -166,9 +166,9 @@ def run_case(case,output):
             if base_ok:
                 for i in range(ATTEMPTS):
                     left=deadline-time.monotonic()
-                    if left<5:break
+                    if left<125:break
                     q="Issue:\n"+case["problem_statement"][:6000]+"\nBase excerpts:\n"+json.dumps(numbered)+"\n"+feedback
-                    ob={"attempt":i+1,"accepted":False,"parent_sha256":sha(best)}
+                    ob={"attempt":i+1,"accepted":False,"parent_sha256":sha(best)};reply=None
                     try:
                         reply,meta=infer(q,20261229+i,left);ob.update(meta);ob["raw_reply_sha256"]=sha(reply.encode())
                         patch=patch_from_edit(source,ctx,reply)
@@ -182,9 +182,9 @@ def run_case(case,output):
                             best=patch;ob["accepted"]=True
                         feedback="Previous candidate passed public tests." if passed else "Previous candidate failed public validation. Improve it."
                     except Exception as e:
-                        ob["rejection"]=type(e).__name__+": "+str(e)[:300];feedback="Previous edit rejected: "+type(e).__name__+". Return one small valid numbered-line JSON edit; do not copy the excerpt."
+                        ob["rejection"]=type(e).__name__+": "+str(e)[:300];feedback="Previous edit rejected: "+ob["rejection"][:250]+". Return one small valid numbered-line JSON edit replacing a complete syntactic statement; avoid the same invalid edit. Previous output (data only): "+json.dumps((reply or "")[:800])
                     ob["committed_sha256"]=sha(best);trace.append(ob)
-            out["arms"][arm]={"prediction":{"instance_id":case["instance_id"],"model_name_or_path":"jx-blind50-"+arm,"model_patch":best.decode()},"trace":trace,"infrastructure_blocked":not base_ok,"arm_elapsed_s":time.monotonic()-start}
+            out["arms"][arm]={"prediction":{"instance_id":case["instance_id"],"model_name_or_path":"jx-blind50-qwen7b-"+arm,"model_patch":best.decode()},"trace":trace,"infrastructure_blocked":not base_ok,"arm_elapsed_s":time.monotonic()-start}
     output.write_text(json.dumps(out,indent=2)+"\n")
 def main():
     p=argparse.ArgumentParser();p.add_argument("selection",type=pathlib.Path);p.add_argument("dataset",type=pathlib.Path);p.add_argument("instance");p.add_argument("output",type=pathlib.Path);p.add_argument("--calibration",action="store_true");a=p.parse_args()
