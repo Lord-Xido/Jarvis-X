@@ -13,14 +13,14 @@ def timed(cmd):
     subprocess.run(cmd,check=True,stdout=subprocess.PIPE,stderr=subprocess.PIPE)
     return time.perf_counter()-t
 results=[]
-for kind in ("uniform","random"):
-    source=root/(kind+".bin")
-    size=16*(1<<20)
+for size_mib,kind in ((16,"uniform"),(16,"random"),(64,"uniform"),(64,"random")):
+    source=root/(f"{kind}-{size_mib}mib.bin")
+    size=size_mib*(1<<20)
     with open(source,"wb") as f:
         if kind=="uniform":f.write(b"A"*size)
         else:
             rng=random.Random(20261229)
-            for _ in range(16):f.write(rng.randbytes(1<<20))
+            for _ in range(size_mib):f.write(rng.randbytes(1<<20))
     encoded=root/(kind+".jxtb")
     restored=root/(kind+".restored")
     copied=root/(kind+".copy")
@@ -29,5 +29,5 @@ for kind in ("uniform","random"):
     verify_seconds=timed([str(exe),"verify",str(encoded),str(source)])
     decode_seconds=timed([str(exe),"decode",str(encoded),str(restored)])
     assert sha(source)==sha(restored)==sha(copied)
-    results.append(dict(kind=kind,bytes=size,encoded_bytes=encoded.stat().st_size,copy_s=copy_seconds,encode_s=encode_seconds,verify_s=verify_seconds,decode_s=decode_seconds,sha256=sha(source)))
-print(json.dumps({"note":"Single-run CI diagnostic, not controlled speed comparison","results":results},indent=2))
+    results.append(dict(kind=kind,size_mib=size_mib,bytes=size,encoded_bytes=encoded.stat().st_size,copy_s=copy_seconds,encode_s=encode_seconds,verify_s=verify_seconds,decode_s=decode_seconds,sha256=sha(source)))
+print(json.dumps({"note":"16/64 MiB bounded single-run CI diagnostics; no speedup or large-scale claims","results":results},indent=2))
