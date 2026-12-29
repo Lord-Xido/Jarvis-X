@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Proposed bounded one-task generator; no official grading in generation."""
-import argparse, ast, difflib, hashlib, json, os, pathlib, re, secrets, shlex, subprocess, tarfile, tempfile, time, urllib.request
+import argparse, ast, difflib, hashlib, json, os, pathlib, re, secrets, shlex, subprocess, tarfile, tempfile, textwrap, time, urllib.request
 from collections import Counter
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 import pyarrow.parquet as pq
@@ -121,6 +121,71 @@ def patch_from_edit(root,contexts,reply):
     patch="".join(difflib.unified_diff(s.splitlines(True),t.splitlines(True),"a/"+n,"b/"+n,n=3))
     if not patch or len(patch.encode())>16384:raise ValueError("patch limit")
     return patch.encode()
+def structural_targets(root,contexts,issue):
+    """Locate complete AST statements in the retrieved, immutable base excerpts."""
+    result={}
+    words=keywords(issue)
+    for name,chunk in contexts.items():
+        path=root/name
+        if path.is_symlink() or not path.is_file() or not SAFE.fullmatch(name) or is_test(pathlib.Path(name)):continue
+        source=path.read_text(encoding="utf-8")
+        if not chunk or source.count(chunk)!=1:continue
+        offset=source.index(chunk)
+        if offset and source[offset-1]!="\n":continue
+        first=source[:offset].count("\n")+1
+        last=first+len(chunk.splitlines())-1
+        lines=source.splitlines(keepends=True)
+        try:tree=ast.parse(source)
+        except SyntaxError:continue
+        candidates=[]
+        for node in ast.walk(tree):
+            if not isinstance(node,(ast.Assign,ast.AnnAssign,ast.AugAssign,ast.Return,ast.Raise,ast.Expr,ast.Assert,ast.If,ast.For,ast.While)):continue
+            a,b=node.lineno,node.end_lineno
+            if not(first<=a<=b<=last and b-a<4):continue
+            selected="".join(lines[a-1:b])
+            prefix=lines[a-1][:len(lines[a-1])-len(lines[a-1].lstrip(" \t"))]
+            # Refuse inline statements, tabs, and trailing sibling statements.
+            if "\t" in prefix or node.col_offset!=len(prefix):continue
+            tail=lines[b-1].encode("utf-8")[node.end_col_offset:].decode("utf-8").strip()
+            if tail and not tail.startswith("#"):continue
+            if not selected.endswith("\n"):continue
+            score=sum(words.get(w,0)*min(n,3) for w,n in keywords(selected).items())
+            ident=sha((name+"|"+str(a)+"|"+str(b)+"|"+sha(selected.encode())).encode())[:16]
+            candidates.append((score,a,b,ident,selected,prefix,type(node).__name__))
+        # Stable local IDs, at most 12 complete statements per retrieved file.
+        for _,a,b,ident,selected,prefix,kind in sorted(candidates,key=lambda v:(-v[0],v[1],v[2],v[3]))[:12]:
+            result[f"T{len(result)+1:03d}"]={"node_sha256":ident,"file":name,"first":a,"last":b,"old":selected,"indent":prefix,"kind":kind,"local_start":a-first+1,"local_end":b-first+1,"source_sha256":sha(source.encode())}
+    return result
+
+def patch_from_structural_edit(root,targets,reply):
+    reply=reply.strip()
+    if reply.startswith("```"):
+        reply=re.sub(r"^\s*```(?:json)?\s*\n","",reply);reply=re.sub(r"\n```\s*$","",reply)
+    x=json.loads(reply)
+    if not isinstance(x,dict) or set(x)!={"target","replacement"}:raise ValueError("structural schema")
+    ident,z=x["target"],x["replacement"]
+    if not isinstance(ident,str) or ident not in targets or not isinstance(z,str) or len(z)>600:raise ValueError("structural scope")
+    t=targets[ident];n=t["file"];path=root/n
+    if not SAFE.fullmatch(n) or path.is_symlink() or not path.is_file() or is_test(pathlib.Path(n)):raise ValueError("path")
+    s=path.read_text(encoding="utf-8")
+    if sha(s.encode())!=t["source_sha256"]:raise ValueError("stale AST target")
+    lines=s.splitlines(keepends=True);a,b=t["first"],t["last"]
+    if "".join(lines[a-1:b])!=t["old"]:raise ValueError("stale statement")
+    # The model writes relative indentation. Only the trusted adapter supplies the base indent.
+    z=textwrap.dedent(z).strip("\n")
+    if not z or "\t" in z or "\r" in z or len(z.splitlines())>8:raise ValueError("replacement size or whitespace")
+    parsed=ast.parse(z)
+    if not parsed.body or any(isinstance(n,(ast.Import,ast.ImportFrom,ast.Global,ast.Nonlocal)) for n in ast.walk(parsed)):raise ValueError("unsupported statement")
+    # Prefix every line, retaining indentation within a multi-line block.
+    repl="".join((t["indent"]+line if line.strip() else "")+"\n" for line in z.splitlines())
+    if repl==t["old"]:raise ValueError("no-op")
+    changed="".join(lines[:a-1])+repl+"".join(lines[b:])
+    if not s.endswith("\n") or not changed.endswith("\n"):raise ValueError("newline")
+    ast.parse(changed);compile(changed,n,"exec")
+    patch="".join(difflib.unified_diff(s.splitlines(True),changed.splitlines(True),"a/"+n,"b/"+n,n=3))
+    if not patch or len(patch.encode())>16384:raise ValueError("patch limit")
+    return patch.encode()
+
 def public_test_command(case,root,tests):
     # Historical SymPy images intentionally omit pytest and provide bin/test.
     # Pick from base checkout, never from a grader script or future patch.
@@ -145,20 +210,22 @@ def validate(case,tests,root,patch):
     counts=[int(n) for n in re.findall(r"\b(\d+)\s+passed\b",output)]
     return p.returncode==0 and any(n>0 for n in counts),("exit="+str(p.returncode)+" "+output[-1200:])
 def infer(prompt,seed,remaining):
-    data=json.dumps({"model":MODEL,"messages":[{"role":"system","content":"Repair code only from supplied base excerpts. Return a compact JSON object with file, start, end, replacement. Use the exact displayed file path and 1-based LOCAL numbered excerpt lines, inclusive start and end (max 4 old lines). Put only replacement Python code with original indentation, no line numbers, max 8 new lines/600 characters. Never copy the entire excerpt. Never change tests or fetch external sources."},{"role":"user","content":prompt}],"temperature":0.0,"seed":seed,"max_tokens":MAX_OUT,"stream":False,"response_format":{"type":"json_object","schema":{"type":"object","properties":{"file":{"type":"string","maxLength":180},"start":{"type":"integer","minimum":1,"maximum":72},"end":{"type":"integer","minimum":1,"maximum":72},"replacement":{"type":"string","maxLength":600}},"required":["file","start","end","replacement"],"additionalProperties":False}}}).encode()
+    data=json.dumps({"model":MODEL,"messages":[{"role":"system","content":"Repair Python using only the supplied base excerpts and enumerated AST targets. Choose exactly one target ID (T001 etc.) using the listed file and local excerpt-line range. Return JSON with target and replacement. Replacement is complete Python statement(s) with ZERO base indentation; indent only nested blocks relative to the first line. The adapter restores the target's original indentation. Max 8 new lines/600 characters. No line numbers, no imports, no test changes, no external sources."},{"role":"user","content":prompt}],"temperature":0.0,"seed":seed,"max_tokens":MAX_OUT,"stream":False,"response_format":{"type":"json_object","schema":{"type":"object","properties":{"target":{"type":"string","maxLength":4},"replacement":{"type":"string","maxLength":600}},"required":["target","replacement"],"additionalProperties":False}}}).encode()
     start=time.monotonic()
     with urllib.request.urlopen(urllib.request.Request(f"http://127.0.0.1:{PORT}/v1/chat/completions",data=data,headers={"Content-Type":"application/json"}),timeout=min(270,max(1,remaining-120))) as r:
         result=json.load(r)
     u=result["usage"];assert 0<=u["completion_tokens"]<=MAX_OUT
     return result["choices"][0]["message"]["content"],{**u,"elapsed_s":time.monotonic()-start,"request_sha256":sha(data),"finish_reason":result["choices"][0].get("finish_reason")}
 def run_case(case,output):
-    out={"instance_id":case["instance_id"],"base":case["base_commit"],"image":case["image"],"arms":{},"scope":"candidate generation only; no official tests or score","model_config":{"alias":MODEL,"revision":"13fb94bfda8c8cf22497dc57b78f391a9acb426a","sha256":"509287f78cb4d4cf6b3843734733b914b2c158e43e22a7f4bf5e963800894d3c","attempts":ATTEMPTS,"completion_tokens_per_attempt":MAX_OUT,"arm_seconds":ARM_SECONDS,"http_timeout_cap":270,"validation_reserve_s":120,"retry_feedback":"bounded actual rejection and prior candidate excerpt, identical for all arms"}}
+    out={"instance_id":case["instance_id"],"base":case["base_commit"],"image":case["image"],"arms":{},"scope":"candidate generation only; no official tests or score","model_config":{"alias":MODEL,"revision":"13fb94bfda8c8cf22497dc57b78f391a9acb426a","sha256":"509287f78cb4d4cf6b3843734733b914b2c158e43e22a7f4bf5e963800894d3c","attempts":ATTEMPTS,"completion_tokens_per_attempt":MAX_OUT,"arm_seconds":ARM_SECONDS,"http_timeout_cap":270,"validation_reserve_s":120,"retry_feedback":"AST-addressed complete statements; bounded actual rejection and prior candidate excerpt, identical for all arms"}}
     with tempfile.TemporaryDirectory(prefix="jxcase-") as td:
         root=pathlib.Path(td);source=extract(case,root)
         out["base_tree"]=(root/"base_tree.txt").read_text().strip() if (root/"base_tree.txt").exists() else None
         out["image_id"]=subprocess.check_output(["docker","image","inspect","--format","{{.Id}}",case["image"]],text=True,timeout=15).strip()
         ctx,tests=retrieve(source,case["problem_statement"][:6000]);out["retrieved"]=list(ctx);out["public_tests"]=tests
         numbered={n:"\n".join(f"{i+1}| {line}" for i,line in enumerate(c.splitlines())) for n,c in ctx.items()}
+        targets=structural_targets(source,ctx,case["problem_statement"][:6000]);out["structural_target_count"]=len(targets)
+        display={i:{k:v for k,v in t.items() if k in ("file","local_start","local_end","kind")} for i,t in targets.items()}
         base_ok,why=validate(case,tests,root,None);out["baseline_public_test"]=why
         order=sorted(ARMS,key=lambda a:sha((case["instance_id"]+"\0"+a+"\0"+"DM-RGCE-20261229").encode()))
         for arm in order:
@@ -167,11 +234,11 @@ def run_case(case,output):
                 for i in range(ATTEMPTS):
                     left=deadline-time.monotonic()
                     if left<125:break
-                    q="Issue:\n"+case["problem_statement"][:6000]+"\nBase excerpts:\n"+json.dumps(numbered)+"\n"+feedback
+                    q="Issue:\n"+case["problem_statement"][:6000]+"\nBase excerpts:\n"+json.dumps(numbered)+"\nAST targets (choose one ID):\n"+json.dumps(display)+"\n"+feedback
                     ob={"attempt":i+1,"accepted":False,"parent_sha256":sha(best)};reply=None
                     try:
                         reply,meta=infer(q,20261229+i,left);ob.update(meta);ob["raw_reply_sha256"]=sha(reply.encode())
-                        patch=patch_from_edit(source,ctx,reply)
+                        patch=patch_from_structural_edit(source,targets,reply)
                         if arm=="C_aead_ctr":
                             aad=f"{case['instance_id']}|{i}|{sha(best)}".encode();nonce=secrets.token_bytes(12);t=time.perf_counter()
                             packet=seal.encrypt(nonce,patch,aad);decoded=seal.decrypt(nonce,packet,aad);assert decoded==patch
@@ -182,9 +249,9 @@ def run_case(case,output):
                             best=patch;ob["accepted"]=True
                         feedback="Previous candidate passed public tests." if passed else "Previous candidate failed public validation. Improve it."
                     except Exception as e:
-                        ob["rejection"]=type(e).__name__+": "+str(e)[:300];feedback="Previous edit rejected: "+ob["rejection"][:250]+". Return one small valid numbered-line JSON edit replacing a complete syntactic statement; avoid the same invalid edit. Previous output (data only): "+json.dumps((reply or "")[:800])
+                        ob["rejection"]=type(e).__name__+": "+str(e)[:300];feedback="Previous edit rejected: "+ob["rejection"][:250]+". Return one small valid AST target JSON edit with relative indentation; avoid the same invalid edit. Previous output (data only): "+json.dumps((reply or "")[:800])
                     ob["committed_sha256"]=sha(best);trace.append(ob)
-            out["arms"][arm]={"prediction":{"instance_id":case["instance_id"],"model_name_or_path":"jx-blind50-qwen7b-"+arm,"model_patch":best.decode()},"trace":trace,"infrastructure_blocked":not base_ok,"arm_elapsed_s":time.monotonic()-start}
+            out["arms"][arm]={"prediction":{"instance_id":case["instance_id"],"model_name_or_path":"jx-blind50-qwen7b-ast-"+arm,"model_patch":best.decode()},"trace":trace,"infrastructure_blocked":not base_ok,"arm_elapsed_s":time.monotonic()-start}
     output.write_text(json.dumps(out,indent=2)+"\n")
 def main():
     p=argparse.ArgumentParser();p.add_argument("selection",type=pathlib.Path);p.add_argument("dataset",type=pathlib.Path);p.add_argument("instance");p.add_argument("output",type=pathlib.Path);p.add_argument("--calibration",action="store_true");a=p.parse_args()
