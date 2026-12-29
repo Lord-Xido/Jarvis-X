@@ -1,0 +1,81 @@
+name: JARVIS-X frozen 8-case official SWE-bench evaluation
+on:
+  pull_request:
+    paths:
+      - 'benchmarks/swebench_frozen_8/**'
+      - '.github/workflows/swebench-frozen-8.yml'
+permissions:
+  contents: read
+jobs:
+  official:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        instance:
+          - sympy__sympy-11618
+          - sympy__sympy-12489
+          - sympy__sympy-13480
+          - sympy__sympy-13852
+          - sympy__sympy-12481
+          - sympy__sympy-13031
+          - sympy__sympy-13551
+          - sympy__sympy-12419
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install pinned official evaluator (free public runner)
+        run: |
+          docker version
+          python -m pip download --no-deps --dest /tmp/jx-swebench 'swebench==5.0.2'
+          echo 'b7f0416a1e686eca22c2f749b5f816685a202835032f6683080e2b53545bbb62  /tmp/jx-swebench/swebench-5.0.2-py3-none-any.whl' | sha256sum -c -
+          python -m pip install /tmp/jx-swebench/swebench-5.0.2-py3-none-any.whl
+          python -m swebench.harness.run_evaluation --help
+      - name: Verify frozen inputs and exact public dataset snapshot
+        run: |
+          sha256sum -c <<'HASHES'
+          c14c48844f894662faceff32b301c2b22b9f99f9d234227daf6d05ecc5846b0e  benchmarks/swebench_frozen_8/candidate1_frozen.jsonl
+          f4f6f7f5c541e01fc0e4bc5f1f82fbd95f84d67fbb743bc34792f6e7b482cfc4  benchmarks/swebench_frozen_8/candidate2_frozen.jsonl
+          HASHES
+          curl --fail --location --retry 2 --max-time 120 -o /tmp/swebench-verified.parquet https://huggingface.co/datasets/SWE-bench/SWE-bench_Verified/resolve/main/data/test-00000-of-00001.parquet
+          echo '030cfd7f2a704c4c0226e7f104c725a3b41230b1d3517f9c915ad7ea5be3fa25  /tmp/swebench-verified.parquet' | sha256sum -c -
+      - name: Evaluate both frozen prediction snapshots separately
+        env:
+          INSTANCE: ${{ matrix.instance }}
+        run: |
+          set -u
+          for n in 1 2; do
+            run_id="frozen-candidate-${n}-${INSTANCE}-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+            prediction="benchmarks/swebench_frozen_8/candidate${n}_frozen.jsonl"
+            echo "OFFICIAL_EVALUATION instance=${INSTANCE} candidate=${n}"
+            rc=0
+            python -m swebench.harness.run_evaluation \
+              --dataset_name /tmp/swebench-verified.parquet \
+              --predictions_path "$prediction" \
+              --instance_ids "$INSTANCE" --max_workers 1 \
+              --run_id "$run_id" --timeout 1500 --report_dir /tmp/jx-reports || rc=$?
+            echo "HARNESS_EXIT instance=${INSTANCE} candidate=${n} code=$rc"
+            if [ "$rc" -ne 0 ]; then
+              failed=1
+            fi
+            summary="/tmp/jx-reports/jarvis-x-candidate${n}-frozen.${run_id}.json"
+            report="logs/run_evaluation/$run_id/jarvis-x-candidate${n}-frozen/$INSTANCE/report.json"
+            if [ -f "$summary" ]; then
+              cat "$summary"
+            fi
+            if [ -f "$report" ]; then
+              echo "OFFICIAL_RESULT_BEGIN instance=${INSTANCE} candidate=${n}"
+              cat "$report"
+              echo "OFFICIAL_RESULT_END"
+            else
+              echo "OFFICIAL_RESULT_MISSING instance=${INSTANCE} candidate=${n}"
+              failed=1
+            fi
+          done
+          exit "${failed:-0}"
