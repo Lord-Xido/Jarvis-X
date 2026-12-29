@@ -13,9 +13,9 @@ class TestCase(unittest.TestCase):
         with tempfile.TemporaryDirectory() as t:
             root=pathlib.Path(t);(root/"f.py").write_text("def f(x):\n    return x-1\n")
             ctx={"f.py":"def f(x):\n    return x-1\n"}
-            raw=json.dumps({"file":"f.py","old":"return x-1","new":"return x+1"})
+            raw=json.dumps({"file":"f.py","start":2,"end":2,"replacement":"    return x+1\n"})
             self.assertIn(b"+    return x+1",d.patch_from_edit(root,ctx,raw))
-            for bad in [{"file":"../f.py","old":"return x-1","new":"return x+1"},{"file":"f.py","old":"absent","new":"return x+1"},{"file":"f.py","old":"return x-1","new":"return )"}]:
+            for bad in [{"file":"../f.py","start":2,"end":2,"replacement":"    return x+1"},{"file":"f.py","start":3,"end":3,"replacement":"    return x+1"},{"file":"f.py","start":2,"end":2,"replacement":"    return )"},{"file":"f.py","start":True,"end":2,"replacement":"    return x+1"},{"file":"f.py","start":2,"end":2,"replacement":"x"*601}]:
                 with self.assertRaises((ValueError,SyntaxError)):d.patch_from_edit(root,ctx,json.dumps(bad))
     def test_three_arms(self):
         def extract(case,r):
@@ -27,7 +27,7 @@ class TestCase(unittest.TestCase):
             elif i==1:new="return x-2"
             elif i==2:new="return x+10"
             else:new="return x+300"
-            return json.dumps({"file":"f.py","old":"return x-1","new":new}),{"prompt_tokens":50,"completion_tokens":30,"total_tokens":80}
+            return json.dumps({"file":"f.py","start":2,"end":2,"replacement":"    "+new+"\n"}),{"prompt_tokens":50,"completion_tokens":30,"total_tokens":80}
         def val(case,tests,root,patch):return (patch is None or b"return x-" not in patch.split(b"+    ")[-1],"fixture")
         with tempfile.TemporaryDirectory() as t:
             dst=pathlib.Path(t)/"result.json"
