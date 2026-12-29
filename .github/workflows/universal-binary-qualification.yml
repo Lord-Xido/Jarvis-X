@@ -1,0 +1,21 @@
+name: Universal binary performance qualification
+on:
+  push:
+    branches: [feature/universal-binary-performance-qualification-20261229]
+  pull_request:
+    paths:
+      - 'tests/universal_binary/qualification.py'
+      - '.github/workflows/universal-binary-qualification.yml'
+jobs:
+  repeated-benchmark:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile actual C++ file adapter
+        run: |
+          set -euo pipefail
+          mkdir -p build
+          g++ -std=c++17 -O2 -Wall -Wextra -pedantic cloud_runtime/tib/jx3d_media_stream.cpp -o build/jx3d_media
+      - name: Run five repetitions per workload and independently verify SHA-256
+        run: python3 tests/universal_binary/qualification.py
