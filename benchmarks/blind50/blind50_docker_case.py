@@ -25,27 +25,39 @@ def load_case(selection,dataset,instance,calibration=False):
     tbl=pq.read_table(dataset,columns=["instance_id","repo","base_commit","image","problem_statement"])
     row=next(x for x in tbl.to_pylist() if x["instance_id"]==instance)
     assert row["repo"]==meta["repo"] and row["base_commit"]==meta["base_commit"]
+    assert re.fullmatch(r'[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+',row["repo"])
     assert re.fullmatch(r'[0-9a-f]{40}',row["base_commit"])
     assert re.fullmatch(r'[A-Za-z0-9_./:-]+',row["image"])
     return row
-def docker_command(image,name,patch=None):
+def docker_command(image,name,patch=None,base=None):
     cmd=["docker","run","--rm","--name",name,"--network","none","--pids-limit","256","--memory","2g","--cpus","2","--cap-drop","ALL","--security-opt","no-new-privileges","--entrypoint","/bin/bash"]
     if patch is not None:cmd += ["--mount",f"type=bind,source={patch.resolve()},target=/tmp/jx.patch,readonly"]
+    if base is not None:cmd += ["--mount",f"type=bind,source={base.resolve()},target=/tmp/jx-base.tar,readonly"]
     return cmd+[image,"-lc"]
-def run_container(image,script,timeout,patch=None,stdout=None):
+def run_container(image,script,timeout,patch=None,stdout=None,base=None):
     name="jx-blind50-"+secrets.token_hex(8)
     try:
-        return subprocess.run(docker_command(image,name,patch)+[script],stdout=stdout or subprocess.PIPE,stderr=subprocess.PIPE,timeout=timeout)
+        return subprocess.run(docker_command(image,name,patch,base)+[script],stdout=stdout or subprocess.PIPE,stderr=subprocess.PIPE,timeout=timeout)
     except subprocess.TimeoutExpired:
         subprocess.run(["docker","rm","-f",name],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL,timeout=15)
         return None
-def base_script(case):
-    return "set -eu; cd /testbed; test \"$(git -c safe.directory=/testbed rev-parse HEAD)\" = "+case["base_commit"]+"; "
 def extract(case,root):
+    # Docker image may use a synthetic snapshot commit. Fetch only the exact
+    # public upstream base commit separately; no future refs, issue comments,
+    # gold patch or official test patch are exposed to the model.
+    repo=root/"upstream";repo.mkdir()
+    env={k:v for k,v in os.environ.items() if k not in ("GITHUB_TOKEN","GH_TOKEN","GIT_ASKPASS","SSH_ASKPASS")}
+    env.update({"GIT_TERMINAL_PROMPT":"0","GIT_CONFIG_NOSYSTEM":"1","GIT_CONFIG_GLOBAL":"/dev/null"})
+    subprocess.run(["git","init","-q",str(repo)],check=True,timeout=15,env=env)
+    subprocess.run(["git","-C",str(repo),"-c","protocol.file.allow=never","fetch","--depth=1","--no-tags","https://github.com/"+case["repo"]+".git",case["base_commit"]],check=True,timeout=180,env=env)
+    actual=subprocess.check_output(["git","-C",str(repo),"rev-parse","FETCH_HEAD"],text=True,timeout=15,env=env).strip()
+    if actual!=case["base_commit"]:raise RuntimeError("upstream base commit mismatch")
+    tree=subprocess.check_output(["git","-C",str(repo),"rev-parse","FETCH_HEAD^{tree}"],text=True,timeout=15,env=env).strip()
+    (root/"base_tree.txt").write_text(tree+"\n")
     tar=root/"base.tar"
     with tar.open("wb") as f:
-        p=run_container(case["image"],base_script(case)+"git -c safe.directory=/testbed archive --format=tar HEAD",180,stdout=f)
-    if p is None or p.returncode:raise RuntimeError("pinned base archive unavailable: "+("timeout" if p is None else p.stderr.decode(errors="replace")[-2000:]))
+        subprocess.run(["git","-C",str(repo),"archive","--format=tar","FETCH_HEAD"],stdout=f,check=True,timeout=90,env=env)
+    subprocess.run(["docker","pull",case["image"]],check=True,timeout=180)
     dst=root/"source";dst.mkdir()
     with tarfile.open(tar) as tf:
         ms=tf.getmembers()
@@ -105,10 +117,11 @@ def validate(case,tests,root,patch):
     if patch:
         path=root/"candidate.diff";path.write_bytes(patch)
     activate="if [ -f /opt/miniconda3/etc/profile.d/conda.sh ]; then source /opt/miniconda3/etc/profile.d/conda.sh; conda activate testbed; fi; "
-    cmd=base_script(case)+activate
-    if patch:cmd+="git -c safe.directory=/testbed apply --check /tmp/jx.patch; git -c safe.directory=/testbed apply /tmp/jx.patch; "
-    cmd+="PYTHONDONTWRITEBYTECODE=1 python -m pytest -q --disable-warnings "+ " ".join(shlex.quote(t) for t in tests)
-    p=run_container(case["image"],cmd,120,patch=path)
+    cmd="set -eu; mkdir -p /tmp/jx-source; tar -xf /tmp/jx-base.tar -C /tmp/jx-source; cd /tmp/jx-source; "+activate
+    if patch:cmd+="git apply --check /tmp/jx.patch; git apply /tmp/jx.patch; "
+    # Ensure imports target the exact fetched source, not the image's own repo.
+    cmd+="PYTHONPATH=/tmp/jx-source PYTHONDONTWRITEBYTECODE=1 python -m pytest -q --disable-warnings "+ " ".join(shlex.quote(t) for t in tests)
+    p=run_container(case["image"],cmd,120,patch=path,base=root/"base.tar")
     if p is None:return False,"PUBLIC_TEST_TIMEOUT"
     return p.returncode==0,("exit="+str(p.returncode)+" "+(p.stdout+p.stderr).decode(errors="replace")[-1200:])
 def infer(prompt,seed,remaining):
@@ -122,6 +135,7 @@ def run_case(case,output):
     out={"instance_id":case["instance_id"],"base":case["base_commit"],"image":case["image"],"arms":{},"scope":"candidate generation only; no official tests or score"}
     with tempfile.TemporaryDirectory(prefix="jxcase-") as td:
         root=pathlib.Path(td);source=extract(case,root)
+        out["base_tree"]=(root/"base_tree.txt").read_text().strip() if (root/"base_tree.txt").exists() else None
         out["image_id"]=subprocess.check_output(["docker","image","inspect","--format","{{.Id}}",case["image"]],text=True,timeout=15).strip()
         ctx,tests=retrieve(source,case["problem_statement"][:6000]);out["retrieved"]=list(ctx);out["public_tests"]=tests
         base_ok,why=validate(case,tests,root,None);out["baseline_public_test"]=why
