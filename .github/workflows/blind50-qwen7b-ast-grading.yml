@@ -1,0 +1,89 @@
+name: JARVIS-X Blind50 AST frozen official evaluation
+on:
+  push:
+    branches:
+      - 'benchmark/blind50-qwen7b-ast'
+    paths:
+      - '.github/workflows/blind50-qwen7b-ast-grading.yml'
+permissions:
+  contents: read
+jobs:
+  official:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 100
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        instance:
+          - pytest-dev__pytest-5787
+          - sphinx-doc__sphinx-9320
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install pinned official evaluator (free public runner)
+        run: |
+          docker version
+          python -m pip download --no-deps --dest /tmp/jx-swebench 'swebench==5.0.2'
+          echo 'b7f0416a1e686eca22c2f749b5f816685a202835032f6683080e2b53545bbb62  /tmp/jx-swebench/swebench-5.0.2-py3-none-any.whl' | sha256sum -c -
+          python -m pip install /tmp/jx-swebench/swebench-5.0.2-py3-none-any.whl
+          python -m swebench.harness.run_evaluation --help
+      - name: Verify immutable frozen inputs and dataset
+        run: |
+          sha256sum -c <<'HASHES'
+          519507d5df51524a71bde51a1a7fd56e63161f605e4df8d2c1d0dd1b038c5e06  benchmarks/blind50/frozen_ast/A_conventional.jsonl
+          b79ccfcf82cc52e24a4848b13b6fb8b833f48239e4590f084d2c6e89b935f589  benchmarks/blind50/frozen_ast/B_ctr.jsonl
+          a6e781fde9e387946b388ad074a308512589ca55b8ba028b8ba967efe353b949  benchmarks/blind50/frozen_ast/C_aead_ctr.jsonl
+          9bd5af7f2c09f259ae2c6eee14bef32a9307113aeb8c5326b9f572203dfc6182  benchmarks/blind50/selection.json
+          HASHES
+          python - <<'PY'
+          import json
+          ids = {x["instance_id"] for x in json.load(open("benchmarks/blind50/selection.json"))["tasks"]}
+          assert len(ids) == 50
+          for arm in ("A_conventional", "B_ctr", "C_aead_ctr"):
+              rows = [json.loads(x) for x in open(f"benchmarks/blind50/frozen_ast/{arm}.jsonl")]
+              assert len(rows) == 50 and {r["instance_id"] for r in rows} == ids
+              assert all(r["model_name_or_path"] == "jx-blind50-qwen7b-ast-" + arm for r in rows)
+              assert {r["instance_id"] for r in rows if r["model_patch"]} == {"pytest-dev__pytest-5787", "sphinx-doc__sphinx-9320"}
+              for r in rows:
+                  if not r["model_patch"]: print("FROZEN_ABSTENTION", arm, r["instance_id"])
+          PY
+          curl --fail --location --retry 2 --max-time 120 -o /tmp/swebench-verified.parquet https://huggingface.co/datasets/SWE-bench/SWE-bench_Verified/resolve/main/data/test-00000-of-00001.parquet
+          echo '030cfd7f2a704c4c0226e7f104c725a3b41230b1d3517f9c915ad7ea5be3fa25  /tmp/swebench-verified.parquet' | sha256sum -c -
+      - name: Grade each frozen arm independently
+        env:
+          INSTANCE: ${{ matrix.instance }}
+        run: |
+          set -u
+          failed=0
+          for arm in A_conventional B_ctr C_aead_ctr; do
+            run_id="blind50-ast-${arm}-${INSTANCE}-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+            model="jx-blind50-qwen7b-ast-${arm}"
+            prediction="benchmarks/blind50/frozen_ast/${arm}.jsonl"
+            echo "OFFICIAL_EVALUATION instance=${INSTANCE} arm=${arm}"
+            rc=0
+            python -m swebench.harness.run_evaluation \
+              --dataset_name /tmp/swebench-verified.parquet \
+              --predictions_path "$prediction" \
+              --instance_ids "$INSTANCE" --max_workers 1 \
+              --run_id "$run_id" --timeout 1500 --report_dir /tmp/jx-reports || rc=$?
+            echo "HARNESS_EXIT instance=${INSTANCE} arm=${arm} code=$rc"
+            if [ "$rc" -ne 0 ]; then failed=1; fi
+            summary="/tmp/jx-reports/$model.$run_id.json"
+            report="logs/run_evaluation/$run_id/$model/$INSTANCE/report.json"
+            if [ -f "$summary" ]; then cat "$summary"; fi
+            if [ -f "$report" ]; then
+              echo "OFFICIAL_RESULT_BEGIN instance=${INSTANCE} arm=${arm}"
+              cat "$report"
+              echo
+              echo "OFFICIAL_RESULT_END"
+            else
+              echo "OFFICIAL_RESULT_MISSING instance=${INSTANCE} arm=${arm}"
+              failed=1
+            fi
+          done
+          exit "$failed"
