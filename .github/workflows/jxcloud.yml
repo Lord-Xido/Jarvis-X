@@ -28,12 +28,13 @@ jobs:
         run: |
           set -euo pipefail
           docker run --rm jxcloud:test /opt/jxcloud --selftest
-          docker run -d --name jxcloud -p 127.0.0.1:18093:18093 -e PORT=18093 jxcloud:test
+          export JX_API_KEY="$(openssl rand -hex 32)"
+          export JX_API_TOKEN="$(openssl rand -hex 32)"
+          echo "::add-mask::$JX_API_KEY"
+          echo "::add-mask::$JX_API_TOKEN"
+          docker run -d --read-only --cap-drop=ALL --security-opt=no-new-privileges \
+            --memory=512m --name jxcloud -p 127.0.0.1:18093:18093 -e PORT=18093 \
+            -e JX_API_KEY -e JX_API_TOKEN jxcloud:test
           trap 'docker logs jxcloud; docker rm -f jxcloud' EXIT
           test "$(docker inspect -f '{{.Config.User}}' jxcloud)" = "65534:65534"
-          curl -fsS --retry 15 --retry-connrefused --retry-delay 1 --retry-all-errors \
-            http://127.0.0.1:18093/healthz | jq -e '.status == "ok"'
-          curl -fsS http://127.0.0.1:18093/v1/status | jq -e '.logical_cells == "2^96"'
-          curl -fsS http://127.0.0.1:18093/v1/verify | jq -e '.verified == true'
-          test "$(curl -s -o /dev/null -w '%{http_code}' -X POST \
-            http://127.0.0.1:18093/v1/commit)" = 403
+          python3 runtime/jxcloud/test_api.py 18093
