@@ -1,0 +1,63 @@
+# PROPOSED only; do not publish/run until user authorizes public benchmark files.
+name: JARVIS-X Blind50 Docker calibration (excluded pilot)
+on:
+  pull_request:
+    paths:
+      - 'benchmarks/blind50/**'
+      - '.github/workflows/blind50-calibration.yml'
+permissions:
+  contents: read
+jobs:
+  generate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 85
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        instance: [sympy__sympy-11618]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Pinned public inputs and inference backend
+        working-directory: benchmarks/blind50
+        run: |
+          set -euo pipefail
+          python -m pip install 'pyarrow==25.0.1' 'cryptography==50.0.0'
+          curl --fail --location --retry 1 --max-time 120 https://huggingface.co/datasets/SWE-bench/SWE-bench_Verified/resolve/main/data/test-00000-of-00001.parquet -o /tmp/verified.parquet
+          echo '030cfd7f2a704c4c0226e7f104c725a3b41230b1d3517f9c915ad7ea5be3fa25  /tmp/verified.parquet' | sha256sum -c -
+          python verify_selection.py selection.json
+          bash setup_model.sh
+      - name: Calibrate only excluded pilot (no official evaluation)
+        working-directory: benchmarks/blind50
+        env:
+          INSTANCE: ${{ matrix.instance }}
+        run: |
+          set -euo pipefail
+          export LD_LIBRARY_PATH="$PWD/llama/llama-b13805"
+          llama/llama-b13805/llama-server --model qwen.gguf --alias qx-coder-1.5b --host 127.0.0.1 --port 18091 --ctx-size 8192 --parallel 1 --threads 4 --n-gpu-layers 0 --no-webui --no-context-shift --no-cache-prompt --seed 20261229 > /tmp/llama-server.log 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true; wait "$pid" 2>/dev/null || true' EXIT
+          for i in $(seq 1 40); do if curl -fsS --max-time 2 http://127.0.0.1:18091/health >/dev/null 2>&1; then break; fi; sleep 1; done
+          curl -fsS http://127.0.0.1:18091/health
+          python blind50_docker_case.py selection.json /tmp/verified.parquet "$INSTANCE" /tmp/frozen.json --calibration
+          sha256sum /tmp/frozen.json
+          echo FROZEN_RESULT_BEGIN
+          cat /tmp/frozen.json
+          echo FROZEN_RESULT_END
+          grep -E 'VmRSS|VmHWM' /proc/$pid/status
+          python - <<'VERIFY'
+          import json
+          x=json.load(open('/tmp/frozen.json'))
+          assert x['instance_id']=='sympy__sympy-11618'
+          assert all(not a['infrastructure_blocked'] and len(a['trace'])>0 for a in x['arms'].values()), 'baseline or inference path blocked'
+          counts=[sum('completion_tokens' in t for t in a['trace']) for a in x['arms'].values()]
+          assert all(c==4 for c in counts), ('missing model calls', counts)
+          assert any('public_validation' in t for a in x['arms'].values() for t in a['trace']), 'no valid model edit reached public test harness'
+          print('CALIBRATION_PASS: excluded pilot only; no official test score')
+          VERIFY
+          # No artifact storage, credentials, remote model API calls, or leaderboard submission.
