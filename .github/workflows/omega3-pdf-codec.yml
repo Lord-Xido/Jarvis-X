@@ -1,0 +1,30 @@
+name: Omega3 PDF codec
+
+on:
+  pull_request:
+    paths:
+      - 'experimental/omega3_pdf_codec/**'
+      - '.github/workflows/omega3-pdf-codec.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'experimental/omega3_pdf_codec/**'
+      - '.github/workflows/omega3-pdf-codec.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  roundtrip:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install native dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends g++ make libssl-dev zlib1g-dev poppler-utils python3
+      - name: Build and verify document, cache and rollback
+        run: make -C experimental/omega3_pdf_codec test
